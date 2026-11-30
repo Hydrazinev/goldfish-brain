@@ -12,7 +12,9 @@ METRICS = {'precision': ('correct_names', 'shown_names'),
            'wrong_name_rate': ('wrong_names', 'known_cast_faces'),
            'extra_false_match_rate': ('extras_named', 'extras'),
            'not_in_gallery_false_match_rate': ('not_in_gallery_named', 'not_in_gallery_faces'),
-           'not_sure_rate': ('not_sure_known', 'detected_known')}
+           'not_sure_rate': ('not_sure_known', 'detected_known'),
+           'possible_precision': ('possible_correct', 'possible_shown'),
+           'possible_false_match_rate': ('possible_wrong_nonknown', 'possible_nonknown_faces')}
 
 
 def iou(a, b):
@@ -61,6 +63,7 @@ def frame_counts(frame, label, predictions=None):
         identity = target['identity']
         pred = predicted[matches[t]] if t in matches else None
         name = pred.get('displayed_character_id') if pred else None
+        tentative = pred.get('possible_character_id') if pred and name is None else None
         c = Counter()
         if identity == 'false_detection':
             c['false_detections'] += int(pred is not None)
@@ -72,6 +75,13 @@ def frame_counts(frame, label, predictions=None):
                 c['excluded_uncertain'] += 1
             else:
                 c['shown_names'] += int(name is not None)
+                c['possible_shown'] += int(tentative is not None)
+                if identity in ('extra', 'not_in_gallery'):
+                    c['possible_nonknown_faces'] += 1
+                    c['possible_wrong_nonknown'] += int(tentative is not None)
+                else:
+                    c['possible_correct'] += int(tentative == identity)
+                    c['possible_wrong_known'] += int(tentative is not None and tentative != identity)
                 if identity in ('extra', 'not_in_gallery'):
                     key = 'extras' if identity == 'extra' else 'not_in_gallery_faces'
                     named = 'extras_named' if identity == 'extra' else 'not_in_gallery_named'
@@ -81,7 +91,8 @@ def frame_counts(frame, label, predictions=None):
                     c['detected_known'] += int(pred is not None)
                     c['correct_names'] += int(name == identity)
                     c['wrong_names'] += int(name is not None and name != identity)
-                    c['not_sure_known'] += int(pred is not None and name is None)
+                    c['not_sure_known'] += int(pred is not None and name is None and tentative is None)
+                    c['possible_known'] += int(tentative is not None)
                 probability = pred.get('calibrated_confidence') if pred else None
                 if probability is not None and name is not None:
                     calibration.append((float(probability), int(name == identity)))
@@ -144,7 +155,7 @@ def report(frames_and_labels, predictions=None, seed=41, repeats=2000):
     out = {'frames': len(rows), 'overall': aggregate(rows, seed, repeats),
            'strata': {k: aggregate(v, seed, repeats) for k, v in sorted(groups.items())},
            'labels': revisions, 'bootstrap_seed': seed, 'bootstrap_repeats': repeats,
-           'iou_threshold': 0.5, 'calibration': {'n': len(calibrated)},
+           'iou_threshold': 0.5, 'match_rule': 'IoU>=0.5, or prediction >=80% inside the label and >=15% of its area', 'calibration': {'n': len(calibrated)},
            'limits': ['One viewer and selected scenes; manual sampling can bias results.',
                       'Precision uses names actually shown. Recall includes missed enrolled cast faces.',
                       'Uncertain identities are excluded from identity metrics, but included in detection recall.',

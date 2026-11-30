@@ -83,3 +83,5 @@ Replay uses the same assignment/margin policy as Identify and the captured spoil
 `tests/browser/evaluation.cjs` drives the real Settings and Evaluate UI against an isolated temporary API/database fixture. Install Playwright in a separate tooling environment, set `PLAYWRIGHT_MODULE` if needed, and optionally set `GOLDFISHBRAIN_BROWSER_EXECUTABLE`. **Close regular Chrome first.** The script refuses to launch if it is running, uses a separate temporary browser profile, and closes the browser and fixture server in `finally`.
 
 > **Box matching:** hand-drawn boxes are rarely as tight as the detector's. A prediction matches a label if IoU ≥ 0.5, or if it lies at least 80% inside the label and is at least 15% of its area (`eval_metrics.overlap`).
+
+> **Tentative names:** faces shown as a "possible match" are scored separately (`possible_precision`, `possible_false_match_rate`) and are never counted as "not sure". Replay reproduces this tier using the same shared policy (`match_policy.possible_candidate`).

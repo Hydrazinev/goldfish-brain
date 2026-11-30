@@ -65,3 +65,7 @@ data/accuracy_log.jsonl
 data/eval/
 PROJECT_STORY.md
 PROJECT_STORY.pdf
+
+# any local database, whatever it is called
+data/*.db
+data/*.db-*

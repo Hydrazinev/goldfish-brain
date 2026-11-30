@@ -140,3 +140,26 @@ def test_loose_hand_drawn_box_still_matches_the_tight_detector_box():
 def test_tiny_fragment_inside_a_big_label_does_not_match():
     import eval_metrics
     assert eval_metrics.match_boxes([{"bbox": [10, 10, 20, 20]}], [{"bbox": [0, 0, 400, 400]}]) == {}
+
+
+def test_scorer_counts_tentative_names_separately_from_not_sure():
+    import eval_metrics as em
+    frame = {"thresholds": {"detector": 0.0}, "faces": [
+        {"bbox": [0, 0, 100, 100], "detector_confidence": 0.9, "displayed_character_id": None,
+         "possible_character_id": "s-a"},
+        {"bbox": [200, 0, 300, 100], "detector_confidence": 0.9, "displayed_character_id": None,
+         "possible_character_id": "s-b"}]}
+    label = {"faces": [{"identity": "s-a", "bbox": [0, 0, 100, 100]},
+                       {"identity": "extra", "bbox": [200, 0, 300, 100]}]}
+    total, _, _ = em.frame_counts(frame, label)
+    assert total["possible_correct"] == 1 and total["possible_shown"] == 2
+    assert total["possible_wrong_nonknown"] == 1          # a tentative name on an extra is a false match
+    assert total["not_sure_known"] == 0                    # the tentative face is not "not sure"
+
+
+def test_possible_candidate_policy():
+    import match_policy as mp
+    assert mp.possible_candidate(("a", 0.45), 0.2, 0.5, 0.4, 0.0, set()) == ("a", 0.45)
+    assert mp.possible_candidate(("a", 0.45), 0.2, 0.5, 0.4, 0.0, {"a"}) is None
+    assert mp.possible_candidate(("a", 0.35), 0.2, 0.5, 0.4, 0.0, set()) is None
+    assert mp.possible_candidate(("a", 0.45), 0.2, 0.5, 0.0, 0.0, set()) is None

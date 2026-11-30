@@ -35,7 +35,7 @@ src/      Python engine (FastAPI, localhost:8000): InsightFace buffalo_l + FAISS
           TMDB client, Claude calls (one module, src/llm.py), spoiler logic (src/spoiler.py, server.py)
 src/ui/   Web UI shown inside the app (library, add a show, settings, relationship map)
 site/     The website (static, GitHub Pages)
-tests/    pytest (407) · mac/GoldfishBrainTests (392 Swift tests)
+tests/    pytest (450) · mac/GoldfishBrainTests (412 Swift tests)
 ```
 
 **Flow for ⌘⇧X:** hotkey → capture → engine `/identify` (detect faces, FAISS search, one-to-one assignment so two faces cannot claim one character) → spoiler filter → card.

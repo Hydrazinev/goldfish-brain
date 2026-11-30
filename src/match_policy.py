@@ -16,3 +16,11 @@ def assign_one_to_one(candidates):
             out[i] = (cid, score)
             taken.add(cid)
     return out
+
+
+def possible_candidate(top, margin, threshold, possible_min, min_margin, claimed):
+    """The hedged tier: a face's best match just below the cut-off, if no other face already claimed that character."""
+    if top is None or not (0 < possible_min < threshold) or margin < min_margin:
+        return None
+    cid, score = top
+    return (cid, score) if cid not in claimed and possible_min <= score < threshold else None

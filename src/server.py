@@ -478,7 +478,7 @@ def identify(req: IdentifyRequest):
                     "capture_scope": "whole_display", "faces": eval_faces, "response": response,
                     "visible_character_ids": [c["character_id"] for c in db.get_show_characters(req.show_id)
                         if _visibility(c, req.season, req.episode, _pick_arc(db, c["character_id"], req.season, req.episode, req.progress)[0]) != "hidden"],
-                    "thresholds": {"similarity": _SIMILARITY_THRESHOLD, "margin": _MIN_MARGIN,
+                    "thresholds": {"similarity": _SIMILARITY_THRESHOLD, "margin": _MIN_MARGIN, "possible_min": _POSSIBLE_MIN,
                                    "detector": _MIN_DET_SCORE},
                     "model": {"name": _MODEL_NAME, "det_size": [640, 640]},
                     "gallery": eval_store.gallery_version(_DATA_DIR, req.show_id, index),

@@ -18,7 +18,7 @@ def replay_frame(frame, image, recogniser, index, thresholds, augmented=False):
     for _, box, face in recogniser.detect_faces(image):
         row = {'bbox': [float(v) for v in box], 'detector_confidence': float(face.det_score),
                'candidates': [], 'eligible': False, 'assigned_character_id': None,
-               'displayed_character_id': None}
+               'displayed_character_id': None, 'possible_character_id': None}
         rows.append(row)
         if face.det_score < thresholds['detector']: continue
         embedding = recogniser.get_embedding(image, face)
@@ -28,7 +28,18 @@ def replay_frame(frame, image, recogniser, index, thresholds, augmented=False):
         eligible.append(match_policy.candidates(matches, thresholds['similarity'], thresholds['margin']))
         indices.append(len(rows)-1)
     visible = set(frame.get('visible_character_ids', frame['gallery']['character_ids']))
-    for i, assigned in enumerate(match_policy.assign_one_to_one(eligible)):
+    assignments = match_policy.assign_one_to_one(eligible)
+    claimed = {a[0] for a in assignments if a}
+    for i, assigned in enumerate(assignments):
+        if assigned is not None: continue
+        cands = rows[indices[i]]['candidates']
+        top = (cands[0]['character_id'], cands[0]['score']) if cands else None
+        margin = cands[0]['score'] - (cands[1]['score'] if len(cands) > 1 else 0) if cands else 0
+        hit = match_policy.possible_candidate(top, margin, thresholds['similarity'], thresholds.get('possible_min', 0),
+                                              thresholds['margin'], claimed)
+        if hit and hit[0] in visible:
+            claimed.add(hit[0]); rows[indices[i]]['possible_character_id'] = hit[0]
+    for i, assigned in enumerate(assignments):
         if assigned is None: continue
         cid, score = assigned
         row = rows[indices[i]]
