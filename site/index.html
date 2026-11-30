@@ -33,15 +33,20 @@
 <header class="site-header wrap">
 <a class="brand" href="#" aria-label="Goldfish Brain home"><img src="logo.png" alt="" width="34" height="34"><span>Goldfish Brain<span class="brand-period">.</span></span></a>
 <nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a></nav>
-<a class="header-cta" href="#install">Get it for Mac <span aria-hidden="true">↗</span></a>
+<a class="header-cta" href="#install-now">Get it for Mac <span aria-hidden="true">↗</span></a>
 </header>
 <section class="hero wrap" aria-labelledby="hero-title">
 <div class="hero-copy">
 <p class="eyebrow"><span class="live-dot"></span> A little context. No spoilers.</p>
 <h1 id="hero-title">Stay in<br> the <em>story.</em></h1>
 <p class="hero-description">The face is familiar. The name isn’t.<br> One shortcut tells you who’s on screen and where you left them in the story.</p>
-<a class="button button-cream" href="#install"><svg class="icon" aria-hidden="true"><use href="#apple"/></svg> Get Goldfish Brain <svg class="icon button-arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
-<p class="hero-small">For your Mac. Free &amp; open source.</p>
+<div class="install-now" id="install-now">
+<div class="install-now-head"><span class="install-badge">Free · Open source · Mac</span><strong>Install it in one command</strong></div>
+<div class="install-now-cmd"><code id="hero-command">git clone https://github.com/Hydrazinev/goldfish-brain.git &amp;&amp; cd goldfish-brain &amp;&amp; ./install.sh</code><button type="button" class="copy-button hero-copy-btn" id="hero-copy">Copy</button></div>
+<p class="install-now-note">Paste into Terminal · needs Xcode (free) · about 10 minutes · <a href="#install">Full setup guide</a> · <a href="https://github.com/Hydrazinev/goldfish-brain/archive/refs/heads/main.zip">Download ZIP</a></p>
+<p class="copy-status" id="hero-status" role="status"></p>
+</div>
+<div class="share-row"><span>Know someone who forgets faces?</span><button type="button" id="share-btn">Share Goldfish Brain</button><a href="https://twitter.com/intent/tweet?text=Forgot%20who%20that%20character%20is%3F%20Goldfish%20Brain%20tells%20you%2C%20without%20spoilers.&amp;url=https%3A%2F%2Fgoldfish-brain.vercel.app" target="_blank" rel="noopener">Post on X</a><a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fgoldfish-brain.vercel.app" target="_blank" rel="noopener">LinkedIn</a></div>
 </div>
 <div class="hero-demo" aria-label="Interactive illustration of the Goldfish Brain character card">
 <div class="scene-label"><span class="scene-line"></span> A scene. A familiar face.</div>

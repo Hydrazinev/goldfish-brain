@@ -56,3 +56,32 @@ copyButton.addEventListener("click", async () => {
   } finally { copyButton.disabled = false; }
   resetCopy = setTimeout(() => { copyStatus.textContent = ""; }, 6000);
 });
+
+// Hero install box: copy the command, and share the site.
+(() => {
+  const btn = document.getElementById("hero-copy"), cmd = document.getElementById("hero-command"), status = document.getElementById("hero-status");
+  if (btn && cmd) {
+    let t;
+    btn.addEventListener("click", async () => {
+      clearTimeout(t);
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error("no clipboard");
+        await navigator.clipboard.writeText(cmd.textContent.trim());
+        btn.textContent = "Copied ✓"; status.textContent = "Copied. Open Terminal, paste, press Return.";
+      } catch {
+        const r = document.createRange(); r.selectNodeContents(cmd);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        btn.textContent = "Press ⌘C"; status.textContent = "Command selected. Press ⌘C to copy.";
+      }
+      t = setTimeout(() => { btn.textContent = "Copy"; status.textContent = ""; }, 5000);
+    });
+  }
+  const share = document.getElementById("share-btn");
+  if (share) share.addEventListener("click", async () => {
+    const data = { title: "Goldfish Brain", text: "Forgot who that character is? Goldfish Brain tells you, without spoilers.", url: "https://goldfish-brain.vercel.app" };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(data.url); share.textContent = "Link copied ✓"; setTimeout(() => { share.textContent = "Share Goldfish Brain"; }, 3000); }
+    } catch { /* cancelled */ }
+  });
+})();

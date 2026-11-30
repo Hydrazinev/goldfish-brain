@@ -184,3 +184,54 @@ h1 em{color:var(--olive)}
 @media(max-width:1100px){.wrap{width:calc(100% - 72px)}.site-header nav{gap:22px;margin-right:10px}.hero{grid-template-columns:1fr 1fr;gap:20px;min-height:690px}.hero-demo{padding-left:10px}.dossier{width:285px;padding-inline:20px}.scene-label{margin-left:0;font-size:17px}.hero-description{font-size:12px}.demo-button{gap:6px;padding-inline:9px}.shortcut{padding-inline:23px}.shortcut:first-child{padding-right:23px}.shortcut h3{font-size:27px}.shortcut>p{min-height:135px}.spoiler-section,.extras,.privacy-layout{gap:55px}.faq-section{gap:45px}.extras h2{font-size:46px}.install-heading>p{max-width:260px}}
 @media(max-width:760px){.wrap{width:calc(100% - 40px)}.site-header{height:78px;gap:15px}.brand{font-size:16px;gap:8px}.brand img{width:29px;height:29px}.site-header nav{display:none}.header-cta{padding:8px 11px;gap:14px;font-size:10px}.hero{grid-template-columns:1fr;padding-block:51px 36px;gap:35px}.hero-copy{text-align:center}.eyebrow{justify-content:center;font-size:8px;letter-spacing:1.3px}h1{font-size:clamp(88px,20vw,128px);line-height:.9;margin-block:27px 24px;letter-spacing:-2px}.hero-description{margin-inline:auto;font-size:12px;max-width:315px}.button-cream{margin-top:23px}.hero-small{font-size:8px}.hero-demo{padding:10px 0 0}.scene-label{align-self:center;margin:0 0 22px -125px}.dossier{width:280px;min-height:418px}.stamp{right:-66px;font-size:8px}.text-demo{min-height:330px}.demo-switcher{margin-top:29px}.demo-button{padding:9px 11px;font-size:10px}.demo-caption{font-size:7px}.hero-bottom{min-height:66px}.hero-bottom p{font-size:14px;max-width:215px}.hero-bottom>a{font-size:9px;gap:14px}.opening:before{background-position:60% 45%;opacity:.55}.opening:after{background:linear-gradient(0deg,var(--forest) 0%,#111a14aa 38%,#111a14bd 75%,#111a14ed)}.intro{padding-top:64px;padding-bottom:38px}.section-index{font-size:8px;letter-spacing:1.3px}.intro h2{font-size:36px;margin-top:20px}.intro>p:last-child{font-size:10px}.shortcuts{grid-template-columns:1fr;padding-bottom:55px}.shortcut,.shortcut:first-child,.shortcut:last-child{padding:27px 0;border:0;border-bottom:1px solid var(--line)}.shortcut:last-child{border-bottom:0;padding-bottom:0}.shortcut-top{margin-bottom:19px}.shortcut h3{font-size:33px;margin-block:9px}.shortcut>p{max-width:100%;min-height:0;font-size:12px}.shortcut-foot{margin-top:20px;padding-top:12px;font-size:9px}.spoiler-section{grid-template-columns:1fr;padding-block:52px;gap:32px}.spoiler-copy h2,.privacy-section h2,.install-section h2,.faq-section h2{font-size:53px;margin-block:20px}.spoiler-copy>p:not(.section-index){max-width:100%;font-size:12px}.bookmark-demo{padding:21px}.bookmark-note{min-height:220px}.bookmark-note>p{min-height:65px;font-size:10px}.extras{grid-template-columns:1fr;padding-block:52px;gap:15px}.extras h2{font-size:47px;margin-block:20px}.extras-list article{gap:20px;padding-block:19px}.extras-list p{font-size:11px;max-width:100%}.privacy-section{padding-block:55px}.privacy-layout{grid-template-columns:1fr;gap:36px}.privacy-facts article{gap:17px}.privacy-facts p{font-size:11px;max-width:100%}.install-section{padding-block:55px}.install-heading{display:block}.install-heading>p{max-width:100%;font-size:11px}.install-box{margin-top:27px}.command-row{display:block;padding:19px}.command-row code{display:block;font-size:10px;line-height:2.05}.copy-button{width:100%;margin-top:18px;padding:10px;justify-content:space-between}.terminal-bar{padding:10px 15px}.install-details{display:block}.install-details .text-link{margin-top:13px}.setup-steps{grid-template-columns:1fr;gap:16px;margin-top:28px}.setup-steps li{gap:20px;padding-block:8px;border-top:1px solid var(--line);align-items:center}.setup-steps li:last-child{padding-bottom:0}.setup-steps p br{display:none}.setup-steps p{font-size:11px}.setup-steps li>span{font-size:28px;min-width:25px}.faq-section{grid-template-columns:1fr;gap:12px;padding-block:54px}.faq-section h2{margin-block:18px 25px}.faq-section h2 br{display:none}.questions summary{font-size:12px;padding-block:18px}.site-footer{padding-block:33px 22px}.footer-top{flex-wrap:wrap;gap:18px;padding-bottom:25px}.footer-top>p{font-size:18px;order:3;width:100%}.footer-top>.text-link{font-size:9px;margin-left:auto;gap:12px}.footer-bottom{flex-wrap:wrap;gap:12px;font-size:8px}.footer-bottom>p:nth-child(2){order:3;width:100%;max-width:300px}.credits{font-size:7px;margin-top:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+/* ---- readability pass: bigger text, stronger contrast ---- */
+:root{--muted:#4d5547}
+body{font-size:16px;line-height:1.65}
+.site-header nav a{font-size:14px;color:#f1f4e8}
+.header-cta{font-size:14px;border-color:#f3f0e6aa}
+.eyebrow,.section-index,.tiny-label{font-size:12px;letter-spacing:1.4px}
+.eyebrow{color:#eef2dd}
+.hero-description{font-size:18px;line-height:1.6;max-width:470px;color:#f0f3e8}
+.button{font-size:14px}
+.paper-header{font-size:10px}.actor{font-size:11px}.file-note .tiny-label{font-size:10px}.file-note p{font-size:12px;line-height:1.7}
+.safe-line{font-size:10px}.paper-footer{font-size:9px}.text-demo>.tiny-label{font-size:10px}.text-demo .file-note p{font-size:12px;line-height:1.7}
+.demo-button{font-size:12px;color:#e3e9d8}.demo-caption,.scene-label{font-size:12px}
+.hero-bottom a{font-size:14px}
+.section-index{color:var(--muted)}
+.intro>p:last-child{font-size:18px;color:var(--muted)}
+.shortcut>.tiny-label{font-size:11px;color:#434b3d}.shortcut>p{font-size:16px;line-height:1.6;min-height:0;max-width:320px;color:#434b3d}
+.shortcut-foot>span{font-size:14px}
+.spoiler-copy>p:not(.section-index){font-size:17px;line-height:1.6;max-width:420px}
+.muted-copy{font-size:15px!important;color:var(--muted)}
+.bookmark-heading .tiny-label{font-size:11px;color:#434b3d}.bookmark-note .tiny-label{font-size:10px;color:#434b3d}
+.extras-list p{font-size:16px;line-height:1.55;color:#434b3d;max-width:420px}
+.privacy-layout>div>p:not(.section-index){font-size:17px;color:#e2e8d8}
+.text-link{font-size:14px}
+.privacy-facts h3{font-size:18px}.privacy-facts p{font-size:15px;line-height:1.6;color:#dbe3d1}
+.install-heading>p{font-size:17px;color:var(--muted);max-width:420px}
+.terminal-bar .tiny-label{font-size:10px}
+.install-details p{font-size:15px;line-height:1.6}.install-details .text-link{font-size:14px}
+.setup-steps p{font-size:16px;line-height:1.55}
+.questions summary{font-size:18px}.questions details>p{font-size:16px;line-height:1.6;color:var(--muted)}
+.footer-top>.text-link{font-size:14px}.footer-bottom{font-size:12px;color:#d3dacb}.credits{font-size:12px;line-height:1.6}
+
+/* ---- hero install box: the call to action ---- */
+.install-now{margin-top:6px;max-width:560px;background:#f3f0e6;color:var(--forest);border-radius:8px;padding:18px 18px 14px;
+  box-shadow:0 0 0 2px var(--olive),0 18px 60px #ccd69b40;animation:installGlow 3.2s ease-in-out infinite}
+.install-now-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.install-now-head strong{font-family:var(--serif);font-size:26px;font-weight:400;letter-spacing:-.3px}
+.install-badge{font-family:var(--mono);font-size:11px;letter-spacing:1.2px;text-transform:uppercase;background:var(--forest);color:var(--olive);padding:5px 9px;border-radius:3px}
+.install-now-cmd{display:flex;align-items:stretch;gap:0;background:#0f1611;border-radius:6px;overflow:hidden}
+.install-now-cmd code{flex:1;padding:13px 14px;font-family:var(--mono);font-size:13px;line-height:1.5;color:#e9f1d6;white-space:pre-wrap;word-break:break-all}
+.hero-copy-btn{border:0;border-radius:0;background:var(--olive);color:var(--forest);font-weight:700;font-size:14px;padding:0 22px;min-width:92px;transition:background .2s,transform .15s}
+.hero-copy-btn:hover{background:#dbe5ac}
+.install-now-note{font-size:13px;color:#4d5547;margin-top:11px}
+.install-now-note a{color:var(--forest);font-weight:600}
+.install-now .copy-status{min-height:18px;font-size:13px;color:#33502c;margin-top:4px}
+.share-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;font-size:14px;color:#e6ebda}
+.share-row button,.share-row a{border:1px solid #f3f0e688;background:none;color:#f3f0e6;border-radius:3px;padding:7px 12px;font-size:13px;text-decoration:none}
+.share-row button:hover,.share-row a:hover{background:#f3f0e61f}
+@keyframes installGlow{0%,100%{box-shadow:0 0 0 2px var(--olive),0 18px 60px #ccd69b33}50%{box-shadow:0 0 0 3px var(--olive),0 18px 80px #ccd69b88}}
+@media (prefers-reduced-motion:reduce){.install-now{animation:none}}
+@media (max-width:900px){.install-now-head strong{font-size:22px}.install-now-cmd{flex-direction:column}.hero-copy-btn{padding:12px}}
