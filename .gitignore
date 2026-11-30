@@ -11,6 +11,8 @@ models/
 # generated per-show data: TMDB photos + FAISS indexes (re-create via setup_show.py)
 data/shows/
 data/last_capture.jpg
+data/last_capture.jpg.tmp
+data/.capture-*
 data/*.db-shm
 data/*.db-wal
 
@@ -69,3 +71,4 @@ PROJECT_STORY.pdf
 # any local database, whatever it is called
 data/*.db
 data/*.db-*
+PROJECT_STORY*
