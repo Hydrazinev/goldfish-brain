@@ -13,7 +13,6 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
-import privacy
 
 KINDS = ("wrong", "missed", "ok")
 MAX_NOTE = 300

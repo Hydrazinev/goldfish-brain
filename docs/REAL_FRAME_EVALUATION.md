@@ -18,7 +18,7 @@ The corpus uses the engine's data directory:
 - `data/eval/labels/<uuid>.jsonl`: append-only label and prediction-reveal events, timestamps and revisions.
 - `data/eval/splits/` and `data/eval/replays/`: suggested locations for frozen splits and replay outputs.
 
-All `data/eval/` content is git-ignored. The corpus is never read by feedback or upload code. Existing “Wrong?” feedback may independently save the usual `last_capture.jpg`; it does not read evaluation files. The delete button requires confirmation, disables evaluation first, and deletes only frames, labels, splits and replays. It preserves your library, notes and the separate `data/eval/ask_results.json`.
+All `data/eval/` content is git-ignored. The corpus is never read by feedback or upload code. “Wrong?” feedback can save the usual `last_capture.jpg` only after the separate diagnostic-retention opt-in in Settings → Screenshot privacy; it does not read evaluation files. The delete button requires confirmation, disables evaluation first, and deletes only frames, labels, splits and replays. It preserves your library, notes and the separate `data/eval/ask_results.json`.
 
 ## Freeze the split before tuning
 

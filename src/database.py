@@ -11,24 +11,28 @@ _DEFAULT_DB = Path("data/goldfish-brain.db")
 
 
 class CharacterDB:
-    def __init__(self, db_path: str | Path = _DEFAULT_DB) -> None:
+    def __init__(self, db_path: str | Path = _DEFAULT_DB, *, readonly: bool = False) -> None:
         self._path = Path(db_path)
-        self._path.parent.mkdir(parents=True, exist_ok=True)
+        self._readonly = readonly
+        if not readonly:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
         # One connection PER THREAD. A single connection shared by FastAPI's worker threads
         # (check_same_thread=False) corrupted memory and segfaulted the engine inside SQLite.
         self._local = threading.local()
         self._all_conns: list = []
         self._conns_lock = threading.Lock()
-        self._create_tables()
+        if not readonly:
+            self._create_tables()
 
     @property
     def _conn(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)
         if conn is None:
-            conn = sqlite3.connect(str(self._path), timeout=15)
+            conn = sqlite3.connect(self._path.resolve().as_uri()+'?mode=ro', uri=True, timeout=15) if self._readonly else sqlite3.connect(str(self._path), timeout=15)
             conn.row_factory = sqlite3.Row
             # WAL mode allows concurrent reads alongside a write without blocking
-            conn.execute("PRAGMA journal_mode=WAL")
+            if not self._readonly:
+                conn.execute("PRAGMA journal_mode=WAL")
             self._local.conn = conn
             with self._conns_lock:
                 self._all_conns.append(conn)
@@ -75,6 +79,16 @@ class CharacterDB:
                 actor_tmdb_id INTEGER PRIMARY KEY,
                 credits_json  TEXT,
                 fetched_at    TEXT
+            );
+
+            CREATE TABLE IF NOT EXISTS episode_sources (
+                show_id TEXT NOT NULL REFERENCES shows(show_id),
+                season INTEGER NOT NULL,
+                episode INTEGER NOT NULL,
+                overview TEXT NOT NULL,
+                source_sha256 TEXT NOT NULL,
+                fetched_at TEXT NOT NULL,
+                PRIMARY KEY (show_id, season, episode)
             );
         """)
         self._conn.commit()
@@ -510,6 +524,36 @@ class CharacterDB:
                 pass
         self._local = threading.local()
 
+
+    def store_episode_sources(self, show_id: str, guide: list[dict]) -> None:
+        """Store provider passages atomically; never touch biographies or user/AI arc rows."""
+        import recall
+        rows=[]
+        for entry in guide:
+            season,episode=entry.get('season'),entry.get('episode')
+            text=entry.get('overview') or ''
+            if (type(season) is not int or type(episode) is not int or season<1 or episode<1
+                    or not isinstance(text,str)):
+                raise ValueError('Invalid episode source')
+            rows.append((show_id,season,episode,text,recall.digest(text),datetime.now(timezone.utc).isoformat()))
+        with self._conn:
+            self._conn.executemany('''INSERT INTO episode_sources VALUES (?,?,?,?,?,?)
+                ON CONFLICT(show_id,season,episode) DO UPDATE SET overview=excluded.overview,
+                source_sha256=excluded.source_sha256,fetched_at=excluded.fetched_at''',rows)
+
+    def get_episode_sources(self, show_id: str, before=None, limit=None) -> list[dict]:
+        # Read-only preview against an older database must not trigger a migration.
+        if not self._conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='episode_sources'").fetchone():
+            return []
+        sql='SELECT * FROM episode_sources WHERE show_id=?'
+        args=[show_id]
+        if before:
+            sql+=' AND (season<? OR (season=? AND episode<?))'
+            args.extend((before[0],before[0],before[1]))
+        sql+=' ORDER BY season DESC,episode DESC' if before else ' ORDER BY season,episode'
+        if limit:
+            sql+=' LIMIT ?';args.append(limit)
+        return [dict(r) for r in self._conn.execute(sql,args)]
 
 if __name__ == "__main__":
     test_path = Path("data/test_goldfish-brain.db")

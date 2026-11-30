@@ -25,4 +25,45 @@ final class ChromeWindowPickerTests: XCTestCase {
     func testNoWindowsMeansNil() {
         XCTAssertNil(ChromeWindowPicker.choose(from: []))
     }
+
+    private var verified: ChromeWindowPicker.VerifiedWindow {
+        .parse("42|||https://www.netflix.com/watch/123|||Netflix|||0|||0|||1200|||800")!
+    }
+
+    func testVerifiedCaptureNeverPicksAnUnrelatedChromeWindow() {
+        var mail = win(1); mail.title = "Gmail"
+        var netflix = win(2); netflix.title = "Netflix"
+        XCTAssertEqual(ChromeWindowPicker.verifiedChoice(from: [mail, netflix], window: verified), 2)
+        XCTAssertNil(ChromeWindowPicker.verifiedChoice(from: [mail], window: verified))
+        var duplicate = netflix; duplicate = .init(windowID: 3, bundleID: duplicate.bundleID,
+            layer: duplicate.layer, onScreen: duplicate.onScreen, frame: duplicate.frame, title: duplicate.title)
+        XCTAssertNil(ChromeWindowPicker.verifiedChoice(from: [netflix, duplicate], window: verified))
+    }
+
+    func testUntrustedURLsNeverCountAsNetflixPlayback() {
+        for url in ["https://mail.google.com", "https://netflix.com.evil.test/watch/1",
+                    "https://evil.test/?next=netflix.com/watch/1", "http://netflix.com/watch/1"] {
+            XCTAssertNil(ChromeWindowPicker.VerifiedWindow.parse("42|||\(url)|||Netflix|||0|||0|||1200|||800"))
+        }
+    }
+
+    func testTabSwitchDuringCaptureDiscardsImage() async {
+        var candidate = win(2); candidate.title = "Netflix"
+        var reads = 0
+        let window = verified
+        do {
+            let _: String = try await ChromeWindowPicker.captureVerified(candidates: [candidate], readWindow: {
+                reads += 1; return reads == 1 ? window : nil
+            }, capture: { _ in "must be discarded" })
+            XCTFail("A changed window must never reach the uploader")
+        } catch { XCTAssertEqual(error as? CaptureError, .noChromeWindow) }
+    }
+
+    func testStableVerifiedNetflixWindowReturnsImage() async throws {
+        var candidate = win(2); candidate.title = "Netflix"
+        let window = verified
+        let image = try await ChromeWindowPicker.captureVerified(candidates: [candidate],
+            readWindow: { window }, capture: { id in XCTAssertEqual(id, 2); return "safe test image" })
+        XCTAssertEqual(image, "safe test image")
+    }
 }

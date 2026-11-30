@@ -77,3 +77,5 @@ def export_to_environ(env_path: Path, runner=subprocess.run) -> None:
         value = get_key(name, env_path, runner=runner)
         if value:
             os.environ[name] = value
+        else:
+            os.environ.pop(name, None)

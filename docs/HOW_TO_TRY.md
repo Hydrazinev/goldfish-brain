@@ -49,8 +49,7 @@ depends on it). Press **⌘⇧X** while watching.
 
 ## 4. Watch Buddy
 Settings → Watch Buddy. It stays **paused until you tick the privacy box** (each
-reaction uploads a screenshot to Anthropic). "Share only the browser window" is on
-by default. For "react at quiet moments" with the show's own audio you still need
+reaction uploads a screenshot to Anthropic). "Share only my Netflix window in Chrome" is on by default. Missing, ambiguous or changed windows are discarded; no full-display fallback is allowed. For "react at quiet moments" with the show's own audio you still need
 BlackHole (see ONBOARDING.md); "every few minutes" mode needs no microphone.
 
 ## Tests
@@ -61,7 +60,7 @@ venv/bin/pytest tests/ -q
 ## What was NOT verified end to end (be aware)
 - A live Claude call: no Anthropic key was available while building. The request is
   unit-tested against the documented Haiku 5.5 settings (effort low, thinking off, no
-  sampling params). Run `scripts/check_claude.py` first; if it fails, the message says why.
+  sampling params). Run `scripts/check_claude.py` for a text-only connection check; it never reads or uploads screenshots.
 - Watch Buddy's window-only screenshot and its spoken reaction; the popup's look and
   the new "Identifying…" state; the `Goldfish Brain.app` launcher's permission behaviour.
 - Esc to dismiss: the popup is a borderless window that likely can't receive key

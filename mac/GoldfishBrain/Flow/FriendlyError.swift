@@ -46,7 +46,7 @@ enum FriendlyError {
         case .noScreenPermission:
             return "Goldfish Brain needs Screen Recording permission. Open System Settings → Privacy & Security → Screen Recording and turn on Goldfish Brain."
         case .noChromeWindow:
-            return "Open Netflix in Chrome first — Goldfish Brain only shares your Chrome window."
+            return "Bring Netflix playback to the front in Chrome, then try again. Goldfish Brain could not verify a Netflix window to share."
         case .engineWarmingUp:
             return "Goldfish Brain is warming up — try again in a few seconds."
         case .engineNotResponding:

@@ -36,6 +36,7 @@ import llm as _llm
 import relationships as _relationships
 import spoiler as _spoiler
 import privacy as _privacy
+import recall as _recall
 from episode_lookup import find_season
 from ingest import _show_id
 from show_jobs import JobBusy
@@ -390,9 +391,13 @@ def build_router(deps: ApiDeps) -> APIRouter:
         return any(s["show_id"] == show_id for s in deps.get_db().get_ready_shows())
 
     def _saved_position(show_id: str) -> tuple[int, int]:
-        pos = config_store.positions(config_store.read_config(deps.config_path)).get(show_id) or {}
+        cfg = config_store.read_config(deps.config_path)
+        stored = config_store.positions(cfg).get(show_id)
+        pos = dict(stored) if isinstance(stored, dict) else {}
+        if cfg.get('show_id') == show_id:
+            pos.update({k: cfg[k] for k in ('season', 'episode') if k in cfg})
         season, episode = pos.get("season", 1), pos.get("episode", 1)
-        if not (isinstance(season, int) and isinstance(episode, int)) or season < 1 or episode < 1:
+        if type(season) is not int or type(episode) is not int or season < 1 or episode < 1:
             return 1, 1
         return season, episode
 
@@ -457,6 +462,17 @@ def build_router(deps: ApiDeps) -> APIRouter:
 
     def _split_parts(text: str):
         return [p.strip() for p in re.split(r"(?<=[.!?;])\s+|;\s*", text or "") if p.strip()]
+
+    @r.get('/characters/{character_id}/recall')
+    def character_recall(character_id: str):
+        db=deps.get_db()
+        char=db.get_character(character_id)
+        if not char: return _err('That character is not in your library.',404)
+        season,episode=_saved_position(char['show_id'])
+        arc,_=_spoiler.pick_arc(db,character_id,season,episode,None)
+        if not _spoiler.is_met(char,season,episode,arc,None):
+            return _err('This character is hidden at your viewing position.',403)
+        return _recall.for_character(db,char,season,episode)
 
     @r.get("/characters/{character_id}/notes")
     def get_notes(character_id: str, all: int = 0):
@@ -631,10 +647,11 @@ def build_router(deps: ApiDeps) -> APIRouter:
         if deps.data_dir is None:
             return _api_err("Feedback isn't available right now.", 500)
         try:
-            _feedback.record(deps.data_dir, show_id=body.show_id.strip(), kind=body.kind,
-                             season=body.season, episode=body.episode,
-                             character_id=body.character_id, note=body.note,
-                             save_image=config_store.read_config(deps.config_path).get('save_debug_captures') is True)
+            with _privacy.LOCK:
+                _feedback.record(deps.data_dir, show_id=body.show_id.strip(), kind=body.kind,
+                                 season=body.season, episode=body.episode,
+                                 character_id=body.character_id, note=body.note,
+                                 save_image=config_store.read_config(deps.config_path).get('save_debug_captures') is True)
         except OSError:
             return _api_err("Couldn't save that feedback.", 500)
         return {"ok": True}

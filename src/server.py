@@ -27,6 +27,7 @@ import api_routes
 import key_check
 import keystore
 import privacy
+import recall
 from show_jobs import ShowSetupRunner
 from fastapi.responses import RedirectResponse
 from static_files import NoCacheStaticFiles
@@ -413,6 +414,7 @@ def identify(req: IdentifyRequest):
             result["calibrated_confidence"] = face_log[face_i]["p_correct"]
         result["as_of"] = as_of
         result["also_in"] = also_in
+        result['recall'] = recall.for_character(db, char, req.season, req.episode)
         characters.append(result)
 
     # Hedged tier: faces that missed the cut-off narrowly. Same spoiler shield; name and actor only.

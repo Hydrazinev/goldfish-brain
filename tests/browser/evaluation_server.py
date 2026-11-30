@@ -16,15 +16,19 @@ import api_routes
 import config_store
 import eval_store
 from database import CharacterDB
-from test_api import FakeKeys, FakeRunner
+from test_api import FakeKeys, FakeRunner, FakeCheck
 
 
 def build(data):
     cfg=data/'config.json'; db=CharacterDB(data/'fixture.db')
-    db.add_show('fixture','Fixture');db.update_show_status('fixture','ready')
+    db.add_show('fixture','Fixture',tmdb_id=123);db.update_show_status('fixture','ready')
     db.add_character('mara','fixture','Mara Ellis',first_season=1,first_episode=1)
     db.add_character('ben','fixture','Ben Davis',first_season=3,first_episode=1)
-    config_store.update_config(cfg,{'eval_mode':True,'show_id':'fixture','season':1,'episode':2})
+    db.store_episode_sources('fixture',[
+        {'season':1,'episode':1,'overview':'Mara arrives at the station.'},
+        {'season':1,'episode':2,'overview':'Mara meets Ben Davis.'}])
+    config_store.update_config(cfg,{'eval_mode':True,'show_id':'fixture','season':1,'episode':2,
+        'positions':{'fixture':{'season':1,'episode':2}}})
     _,raw=cv2.imencode('.jpg',np.full((300,500,3),150,np.uint8))
     fid=eval_store.save_capture(data,cfg,raw.tobytes(),500,300,{
         'show_id':'fixture','season':1,'episode':2,'progress':.2,
@@ -34,8 +38,9 @@ def build(data):
     config_store.update_config(cfg,{'eval_mode':False})
     app=FastAPI()
     api_routes.install(app,api_routes.ApiDeps(config_path=cfg,env_path=data/'.env',get_db=lambda:db,
-        keystore=FakeKeys(TMDB_API_KEY='test'),key_check=None,runner=FakeRunner(),
-        tmdb_get=lambda *a:{},permissions=lambda:{'screen_recording':True},eval_data_dir=lambda:data))
+        keystore=FakeKeys(TMDB_API_KEY='test'),key_check=FakeCheck(),runner=FakeRunner(),
+        tmdb_get=lambda *a:{},permissions=lambda:{'screen_recording':True},eval_data_dir=lambda:data,
+        data_dir=data,capture_log_dir=data/'logs'))
     app.mount('/ui',StaticFiles(directory=str(ROOT/'src/ui'),html=True))
     return app
 

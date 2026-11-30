@@ -556,7 +556,7 @@ final class AskFlowTests: XCTestCase {
         capture.chromeWindowOpen = false
         flow.hotKeyPressed()
         await settle { self.isMessage() }
-        XCTAssertEqual(model.phase, .message("Open Netflix in Chrome first — Goldfish Brain only shares your Chrome window."))
+        XCTAssertEqual(model.phase, .message("Bring Netflix playback to the front in Chrome, then try again. Goldfish Brain could not verify a Netflix window to share."))
         XCTAssertTrue(client.requests.isEmpty)
         XCTAssertEqual(capture.captures, capture.windowCaptures, "no whole-display capture happened")
 

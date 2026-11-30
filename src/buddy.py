@@ -208,29 +208,55 @@ def _pick_window_id(windows: list, owner: str = "Google Chrome") -> Optional[int
     return best
 
 
-def _chrome_window_id() -> Optional[int]:
+def _front_netflix_window():
+    from chrome_scripts import FOREGROUND_WINDOW_SCRIPT, parse_capture_window
     try:
+        result = subprocess.run(['osascript', '-e', FOREGROUND_WINDOW_SCRIPT],
+                                capture_output=True, text=True, timeout=2)
+        return parse_capture_window(result.stdout) if result.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def _chrome_window_id(verified=None) -> Optional[int]:
+    try:
+        verified = verified or _front_netflix_window()
+        if verified is None: return None
         import Quartz
         wins = Quartz.CGWindowListCopyWindowInfo(
             Quartz.kCGWindowListOptionOnScreenOnly, Quartz.kCGNullWindowID)
-        return _pick_window_id(list(wins or []))
+        _, _, title, (left, top, right, bottom) = verified
+        matches = []
+        for window in wins or []:
+            bounds = window.get('kCGWindowBounds') or {}
+            actual = (bounds.get('X'), bounds.get('Y'), bounds.get('Width'), bounds.get('Height'))
+            expected = (left, top, right-left, bottom-top)
+            if (window.get('kCGWindowOwnerName') == 'Google Chrome'
+                    and window.get('kCGWindowLayer', 0) == 0 and window.get('kCGWindowName') == title
+                    and all(a is not None and abs(a-b) <= 2 for a,b in zip(actual, expected))):
+                matches.append(window['kCGWindowNumber'])
+        return matches[0] if len(matches) == 1 else None
     except Exception:
         return None
 
 
 def _capture_b64(window_only: bool = False) -> str:
-    """Screenshot as base64 JPEG. window_only=True grabs just the browser
-    window (falls back to the whole screen if it can't be found)."""
+    """Window-only uploads require the verified Netflix window; never fall back."""
     import cv2
+    verified = _front_netflix_window() if window_only else None
+    win_id = _chrome_window_id(verified) if window_only else None
+    if window_only and (verified is None or win_id is None):
+        raise RuntimeError('Bring Netflix playback to the front in Chrome first')
     with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
         tmp = f.name
     try:
         cmd = ["screencapture", "-x", "-t", "jpg"]
-        win_id = _chrome_window_id() if window_only else None
         if win_id:
             cmd += [f"-l{win_id}"]
         subprocess.run(cmd + [tmp], check=True, timeout=5)
         img = cv2.imread(tmp)
+        if window_only and (_front_netflix_window() != verified or _chrome_window_id(verified) != win_id):
+            raise RuntimeError('Chrome changed during capture; no image was shared')
     finally:
         Path(tmp).unlink(missing_ok=True)
     if img is None:
@@ -278,6 +304,8 @@ def _generate_buddy_message(config_path: Path, db_path: Path) -> Optional[str]:
         return None
 
     buddy = cfg.get("buddy", _DEFAULT_BUDDY)
+    if 'ANTHROPIC_API_KEY' in cfg.get('disabled_keys', []):
+        return None
     if not buddy.get("enabled", True):
         return None
 

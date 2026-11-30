@@ -74,7 +74,7 @@ class Env:
             permissions=lambda: {}, make_llm=lambda key: self.claude, episode_guide=_guide)
         app = FastAPI()
         api_routes.install(app, deps)
-        self.client = TestClient(app)
+        self.client = TestClient(app, base_url='http://127.0.0.1:8000')
         self._seed()
 
     def _seed(self):

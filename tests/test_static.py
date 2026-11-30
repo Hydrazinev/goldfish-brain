@@ -17,7 +17,7 @@ def test_ui_files_are_revalidated_every_time():
     (d / "index.html").write_text("<p>hi</p>")
     app = FastAPI()
     app.mount("/ui", NoCacheStaticFiles(directory=str(d), html=True))
-    c = TestClient(app)
+    c = TestClient(app, base_url='http://127.0.0.1:8000')
     for path in ("/ui/app.js", "/ui/"):
         r = c.get(path)
         assert r.status_code == 200

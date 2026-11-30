@@ -232,11 +232,21 @@ class ShowSetupRunner:
                 if not notes_ok:
                     self._detail("Character notes did not finish.")
 
+            sources_ok = True
+            if (not self._with_notes or not notes_ok) and not self._cancel:
+                self._set(message='Fetching episode context…')
+                sources_ok = self._run_proc([py,str(self._root/'scripts/rebuild_reminders.py'),
+                    '--show',show_id,'--db',str(self._db_path),'--apply']) == 0
+                if not sources_ok:
+                    self._detail('Episode sources are unavailable. Existing notes and face recognition were kept.')
+
             skipped = self._facts.get("skipped", 0)
             total = ingested + skipped
             parts = [f"{ingested} of {total} characters ready."]
             if skipped:
                 parts.append(f"{skipped} had no usable photos.")
+            if not sources_ok:
+                parts.append('No sourced reminders yet; episode context can be refreshed later.')
             if self._with_notes:
                 usable = self._facts.get("notes_usable", 0) if notes_ok else 0
                 if notes_ok:

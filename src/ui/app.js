@@ -310,9 +310,21 @@ const STATUSES = ["unknown", "alive", "dead"];
 function noteEditor(spoilers, c, hooks) {
   const root = h("section", { class: "note-editor", "aria-label": "Notes for " + c.name });
   root.append(h("p", { class: "muted small", text: "Loading…" }));
+  const memory = h('section',{class:'card stack','aria-label':'Sourced reminders'});
+  api('/characters/'+encodeURIComponent(c.character_id)+'/recall').then(r=>{
+    if(!r.ok) return;
+    const passages=r.data.previously||[];
+    memory.replaceChildren(h('h4',{text:'Previously'}),
+      ...passages.map(p=>h('div',{},h('p',{text:p.quote}),h('p',{class:'help',text:`TMDB episode summary · S${p.season}E${p.episode}`}))),
+      !passages.length&&h('p',{class:'help',text:'No supported reminder before this episode yet.'}),
+      ...(r.data.connections||[]).map(link=>h('div',{},
+        h('strong',{text:link.name}),h('p',{class:'help',text:`Shared episode context · S${link.context.season}E${link.context.episode}`}),
+        !passages.some(p=>p.source_sha256===link.context.source_sha256)&&h('p',{text:link.context.quote}))),
+      h('p',{class:'help',text:'These excerpts come from completed episodes. Saved biographies and notes below are separate.'}));
+  });
   api("/characters/" + encodeURIComponent(c.character_id) + "/notes" + (spoilers ? "?all=1" : "")).then(r => {
     if (!r.ok) { root.replaceChildren(h("p", { class: "msg bad", text: r.data.message }), h("button", { type: "button", text: "Close", onclick: hooks.close })); return; }
-    root.replaceChildren(...noteForm(c, r.data, hooks, spoilers));
+    root.replaceChildren(memory,...noteForm(c, r.data, hooks, spoilers));
   });
   return root;
 }
@@ -603,7 +615,13 @@ async function viewSettings() {
     h("div", {}, h("strong", { text: label }), h("div", { class: "help", text: isSet ? "Saved in your Keychain" : "Not set" })),
     h("div", { class: "row" },
       h("span", { class: "pill " + (isSet ? "ok" : "warn"), text: isSet ? "✓ Set" : "Missing" }),
-      h("button", { text: isSet ? "Replace" : "Add", onclick: () => keyEditor(name) })));
+      h("button", { text: isSet ? "Replace" : "Add", onclick: () => keyEditor(name) }),
+      isSet && h('button', {text:'Remove','aria-label':`Remove ${label}`,onclick:async()=>{
+        if(!confirm(`Remove the ${label} from Goldfish Brain? Active show setup will stop. Environment and .env fallbacks stay disabled until you save a replacement. This does not revoke the key at its provider.`)) return;
+        const r=await api(`/keys/${encodeURIComponent(name)}`,{method:'DELETE'});
+        if(r.ok){await refresh();drawKeys();toast('Key removed from Goldfish Brain');}
+        else toast(r.data.message||'Could not remove key.');
+      }})));
   const keysHost = h("div", { class: "card stack" });
   function drawKeys() {
     keysHost.replaceChildren(h("h2", { text: "Keys" }),
@@ -619,7 +637,7 @@ async function viewSettings() {
   drawKeys();
   const perm = (await api("/permissions")).data;
   app.replaceChildren(h("div", { class: "stack" }, h("h1", { text: "Settings" }),
-    keysHost, evalSettingsCard(),
+    keysHost, privacySettingsCard(), evalSettingsCard(),
     h("div", { class: "card stack" }, h("h2", { text: "Permissions" }),
       h("div", { class: "row spread" }, h("div", {}, h("strong", { text: "Screen Recording" }), h("div", { class: "help", text: "Needed to identify characters. After turning it on, quit and reopen Goldfish Brain." })),
         perm.screen_recording === true ? h("span", { class: "pill ok", text: "✓ Allowed" })
@@ -629,9 +647,38 @@ async function viewSettings() {
       !b.disclosure_ack && h("div", { class: "banner", text: "Ask and React are paused until you tick the privacy box below." }),
       h("div", {}, h("label", { class: "field", for: "b-name", text: "Name" }), f.name),
       h("div", {}, h("label", { class: "field", for: "b-pers", text: "Personality" }), f.personality),
-      h("label", { class: "check", for: "b-only" }, f.only, h("span", {}, h("strong", { text: "Share only my Chrome window" }), h("div", { class: "help", text: "Recommended. Other apps and the rest of your screen are never uploaded. If you turn this off, Ask and React send the whole display." }))),
+      h("label", { class: "check", for: "b-only" }, f.only, h("span", {}, h("strong", { text: "Share only my Netflix window in Chrome" }), h("div", { class: "help", text: "Recommended. Bring Netflix playback to the front in Chrome. The browser toolbar and tab titles are included; use a separate Netflix window for privacy. Turning this off allows the whole display to be sent." }))),
       h("label", { class: "check", for: "b-ack" }, f.ack, h("span", {}, h("strong", { text: "I understand Ask and React send a screenshot to Anthropic (Claude)" }), h("div", { class: "help", text: "Only when you press the key: a screenshot of your Chrome window (the whole display if you turned the option above off) goes to Anthropic with your question." }))),
       h("div", { class: "row" }, save), msg)));
+}
+
+function privacySettingsCard() {
+  const host = h('section', {class:'card stack'});
+  const draw = async () => {
+    const result = await api('/privacy');
+    if (!result.ok) { host.replaceChildren(h('p', {text:'Could not load screenshot settings.'})); return; }
+    const enabled = h('input', {type:'checkbox', id:'debug-captures', checked:result.data.save_debug_captures});
+    const message = h('p', {class:'msg', role:'status'});
+    const save = h('button', {type:'button', text:'Save screenshot settings', onclick:async()=>{
+      save.disabled=true;
+      const r=await api('/privacy',{method:'POST',body:{save_debug_captures:enabled.checked}});
+      save.disabled=false; message.textContent=r.ok?'Screenshot settings saved.':r.data.message;
+    }});
+    const remove = h('button', {type:'button',text:'Delete debug and feedback screenshots',onclick:async()=>{
+      if(!confirm('Delete retained debug and feedback screenshots and turn their storage off? Evaluation data, your library and text reports are kept.')) return;
+      remove.disabled=true;
+      const r=await api('/privacy/delete-screenshots',{method:'POST',body:{confirmation:'DELETE'}});
+      remove.disabled=false;
+      if(r.ok){enabled.checked=false;message.textContent='Debug and feedback screenshots deleted. Storage is off.';}
+      else message.textContent=r.data.message||'Could not delete screenshots.';
+    }});
+    host.replaceChildren(h('h2',{text:'Screenshot privacy'}),
+      h('p',{class:'help',text:'Identify processes the whole display locally. Diagnostic screenshot storage is off by default. Evaluation has its own opt-in setting below.'}),
+      h('label',{class:'check',for:'debug-captures'},enabled,'Keep screenshots for recognition debugging'),
+      h('p',{class:'help',text:'When enabled, the latest display screenshot is kept locally, and Wrong? / Missed someone can keep a copy. Other windows may be visible. Turning this off deletes these retained images. Earlier copies remain until you turn storage off or use Delete below.'}),
+      h('div',{class:'row wrap'},save,remove),message);
+  };
+  draw(); return host;
 }
 
 render();

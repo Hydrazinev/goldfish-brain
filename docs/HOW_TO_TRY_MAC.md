@@ -46,11 +46,7 @@ No Accessibility permission is needed for the hotkey.
   spoiler-safe line, in the same card. No typing; same privacy box and Claude key as Ask. Same key again closes it.
 - On a character card: "Wrong?" / "Missed someone" send a correction to the engine. The card also says "Spoiler-safe up to S3E7".
 
-**What is uploaded:** Ask (⌘⇧E) and React (⌘⇧R) send a screenshot of the front-most Google Chrome window only (not
-other apps, not the rest of the display) to Anthropic, and only when you press the key. With no Chrome window open they
-show "Open Netflix in Chrome first — Goldfish Brain only shares your Chrome window." and send nothing. Turning off
-"Share only the Chrome window" in Settings → Watch Buddy allows the whole display. ⌘⇧X always looks at the whole
-display but never uploads it (faces are matched on the Mac).
+**What is uploaded:** Ask/React default to the verified Netflix playback window in Chrome. Bring Netflix to the front. Missing, ambiguous or changed windows cause the image to be discarded. The browser toolbar and tab titles are included. Explicitly turning window-only sharing off allows the whole display. Identify stays local. Diagnostic screenshot retention is off by default; manage it and delete old debug/feedback images in Settings → Screenshot privacy. Evaluation storage is separate. See [PRIVACY.md](PRIVACY.md).
 
 ## Checklist for ⌘⇧E, Esc, click-away and corrections (real screen only)
 11. Netflix full screen in Chrome, playing. Press **⌘⇧E**: the question card appears top-right, you can type at once,

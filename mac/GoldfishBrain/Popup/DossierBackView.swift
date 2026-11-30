@@ -1,6 +1,7 @@
 import SwiftUI
+import AppKit
 
-/// Back of a character card: story notes, then the quiet "Wrong?" row.
+/// Memory cues quote stored episode evidence. Legacy notes remain editable in Library.
 struct DossierBackView: View {
     let card: CharacterCard
     let palette: ArtworkPalette
@@ -11,109 +12,65 @@ struct DossierBackView: View {
     let onNext: () -> Void
     let onFlip: () -> Void
 
-    private func clean(_ text: String?) -> String? {
-        guard let t = text?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
-        return t
-    }
-
-    private var arcTypeLabel: String? {
-        clean(card.arcType)?.replacingOccurrences(of: "_", with: " ")
-    }
-
-    private var lastSeen: String? {
-        guard let s = card.lastSeenSeason, let e = card.lastSeenEpisode else { return nil }
-        return ViewingPosition.code(s, e)
-    }
-
-    private var alsoIn: [String] {
-        (card.alsoIn ?? []).compactMap { clean($0) }
-    }
-
-    private var firstSeen: String? {
-        guard let s = card.firstSeenSeason, let e = card.firstSeenEpisode else { return nil }
-        return ViewingPosition.code(s, e)
-    }
-
-    /// Without playback progress the engine describes the start of the episode, not "right now".
-    static func sectionTitle(asOf: String?) -> String { asOf == "start" ? "As of start of episode" : "Right now" }
+    private var passage: SourcedPassage? { card.recall?.passage }
+    private var connections: [RecallConnection] { card.recall?.visibleConnections ?? [] }
+    static func sectionTitle(asOf: String?) -> String { asOf == "start" ? "As of start of episode" : "Previously" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            DossierHeader(title: "File notes", stack: stack, onNext: onNext)
-
-            VStack(alignment: .leading, spacing: 14) {
-                Text(card.name)
-                    .font(DossierTheme.serif(20))
-                    .foregroundStyle(DossierTheme.ink)
+            DossierHeader(title: "Remember them?", stack: stack, onNext: onNext)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(card.name).font(DossierTheme.serif(20)).foregroundStyle(DossierTheme.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 DossierRule()
-
-                if let arc = clean(card.currentArc) {
-                    DossierSection(title: Self.sectionTitle(asOf: card.asOf), text: arc, accent: palette.accent) {
-                        if let arcTypeLabel { DossierPill(text: arcTypeLabel, palette: palette) }
+                if let passage {
+                    VStack(alignment: .leading, spacing: 6) {
+                        DossierLabel("Previously")
+                        evidence(passage)
                     }
-                    DossierRule()
+                } else {
+                    Text("No supported reminder before this episode yet.")
+                        .font(DossierTheme.typewriter(12.5)).foregroundStyle(DossierTheme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                if let scene = clean(card.lastSeenDescription) {
-                    DossierSection(title: "Last scene", text: scene, accent: nil) {
-                        if let lastSeen { DossierTag(text: lastSeen) }
-                    }
+                if !connections.isEmpty {
                     DossierRule()
-                }
-                if case let knows = RelationshipLines.parse(card.relationshipSummary), !knows.isEmpty {
-                    VStack(alignment: .leading, spacing: 5) {
-                        DossierLabel("Knows")
-                        ForEach(knows, id: \.self) { line in
-                            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                                Circle().fill(DossierTheme.stampRed).frame(width: 5, height: 5)
-                                Text(line)
-                                    .font(DossierTheme.typewriter(12.5))
+                    VStack(alignment: .leading, spacing: 9) {
+                        DossierLabel("Connections")
+                        ForEach(connections) { connection in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(connection.name).font(DossierTheme.typewriter(13, .bold))
                                     .foregroundStyle(DossierTheme.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if connection.context == passage {
+                                    Text("Named in the episode context above.")
+                                        .font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.label)
+                                } else {
+                                    evidence(connection.context)
+                                }
                             }
+                            .accessibilityElement(children: .contain)
                         }
                     }
-                    .accessibilityElement(children: .combine)
-                    DossierRule()
                 }
-                if !alsoIn.isEmpty {
+                DossierRule()
+                Text("Episode summaries only. Your saved notes are in Library.")
+                    .font(DossierTheme.typewriter(10.5)).foregroundStyle(DossierTheme.label)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let titles = card.alsoIn, !titles.isEmpty {
+                    DossierRule()
                     VStack(alignment: .leading, spacing: 5) {
                         DossierLabel("Also in")
-                        ForEach(alsoIn, id: \.self) { title in
-                            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                                Circle().fill(DossierTheme.stampRed).frame(width: 5, height: 5)
-                                Text(title)
-                                    .font(DossierTheme.typewriter(12.5))
-                                    .foregroundStyle(DossierTheme.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
+                        ForEach(Array(titles.prefix(3)), id: \.self) { title in
+                            Text(title).font(DossierTheme.typewriter(11.5)).foregroundStyle(DossierTheme.ink)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    .accessibilityElement(children: .combine)
-                    DossierRule()
-                }
-                if let firstSeen {
-                    HStack(spacing: 8) {
-                        DossierLabel("First seen")
-                        DossierTag(text: firstSeen)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                if !hasAnyNotes {
-                    Text("No story notes for this moment yet.")
-                        .font(DossierTheme.typewriter(12.5))
-                        .foregroundStyle(DossierTheme.label)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture(perform: onFlip)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityHint("Turns the card back over")
             .accessibilityAction(named: "Turn over", onFlip)
-
             DossierFeedbackRow(thanks: feedbackThanks, onWrong: onWrong, onMissed: onMissed)
         }
         .padding(.init(top: 18, leading: 18, bottom: 14, trailing: 18))
@@ -121,8 +78,20 @@ struct DossierBackView: View {
         .background(DossierPaper())
     }
 
-    private var hasAnyNotes: Bool {
-        clean(card.currentArc) != nil || clean(card.lastSeenDescription) != nil
-            || clean(card.relationshipSummary) != nil || firstSeen != nil
+    private func evidence(_ source: SourcedPassage) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("“\(source.quote)”").font(DossierTheme.typewriter(12.5))
+                .foregroundStyle(DossierTheme.ink).lineLimit(6)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(source.quote)
+            if let url = source.validatedURL {
+                Button { NSWorkspace.shared.open(url) } label: {
+                    Text("TMDB · \(source.citation) ↗")
+                        .font(DossierTheme.typewriter(10.5)).foregroundStyle(DossierTheme.stampRed)
+                }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Open TMDB episode source for \(source.citation)")
+            }
+        }
     }
 }

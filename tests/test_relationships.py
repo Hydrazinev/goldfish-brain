@@ -118,7 +118,7 @@ def _client(config=None):
                               tmdb_get=lambda p, q: {}, permissions=lambda: {})
     app = FastAPI()
     api_routes.install(app, deps)
-    return TestClient(app)
+    return TestClient(app, base_url='http://127.0.0.1:8000')
 
 
 def test_endpoint_with_explicit_position():

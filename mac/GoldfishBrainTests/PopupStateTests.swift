@@ -372,7 +372,7 @@ final class PopupModelTests: XCTestCase {
 final class DossierSectionTitleTests: XCTestCase {
     func testSectionTitleFollowsAsOf() {
         XCTAssertEqual(DossierBackView.sectionTitle(asOf: "start"), "As of start of episode")
-        XCTAssertEqual(DossierBackView.sectionTitle(asOf: nil), "Right now")
-        XCTAssertEqual(DossierBackView.sectionTitle(asOf: "progress"), "Right now")
+        XCTAssertEqual(DossierBackView.sectionTitle(asOf: nil), "Previously")
+        XCTAssertEqual(DossierBackView.sectionTitle(asOf: "progress"), "Previously")
     }
 }

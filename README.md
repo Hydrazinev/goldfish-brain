@@ -34,8 +34,8 @@ mac/      Swift app (SwiftUI/AppKit): global hotkeys, ScreenCaptureKit capture, 
 src/      Python engine (FastAPI, localhost:8000): InsightFace buffalo_l + FAISS face matching, SQLite,
           TMDB client, Claude calls (one module, src/llm.py), spoiler logic (src/spoiler.py, server.py)
 src/ui/   Web UI shown inside the app (library, add a show, settings, relationship map)
-site/     The website (static, GitHub Pages)
-tests/    pytest (450) · mac/GoldfishBrainTests (412 Swift tests)
+site/     The website (static, Vercel)
+tests/    pytest (488) · mac/GoldfishBrainTests (420 Swift tests)
 ```
 
 **Flow for ⌘⇧X:** hotkey → capture → engine `/identify` (detect faces, FAISS search, one-to-one assignment so two faces cannot claim one character) → spoiler filter → card.
@@ -44,9 +44,13 @@ tests/    pytest (450) · mac/GoldfishBrainTests (412 Swift tests)
 
 - **Native shell + Python engine.** The OS-level parts (hotkeys, screen capture, non-activating panels over full-screen video) need Swift; the ML stack is Python. The app supervises the engine and reclaims orphans after crashes.
 - **Spoilers are a boundary, not a filter on output.** Every text the model or the viewer sees is built only from data at or before the viewer's position: notes "as of the start of the episode", TMDB summaries of earlier episodes only, bios redacted of later characters, current-episode debuts hidden until late playback. A separate audit found and fixed three leaks in this design.
-- **Privacy by construction.** Face matching never leaves the Mac. Ask and React send only your **Chrome window** (not the whole screen) after explicit consent, and only when you press the key. Keys live in the macOS Keychain. Quitting stops everything.
+- **Privacy by construction.** Face matching never leaves the Mac. Ask and React default to a verified Netflix window after explicit consent and a key press; whole-display sharing requires turning window-only protection off. Diagnostic screenshot retention is off by default. Keys live in the macOS Keychain. Quitting stops everything.
 - **Thread safety.** SQLite connections are per-thread after a shared connection crashed the engine under concurrent requests.
 - **Small details that matter at 3 a.m. on the sofa.** Instant "Looking…" card, press-again/Esc/click-away to dismiss, auto-fade that pauses on hover, a "Spoiler-safe up to S2E4" caption.
+
+## Remembering the story
+
+The card’s Previously and Connections sections quote stored episode summaries, with an episode/source reference. They use completed episodes only, leave unsupported details blank, and make no extra Claude calls. A shared summary is labelled shared context, never an inferred friendship or family relationship. Existing notes remain in Library. Refreshing sources does not overwrite your edits. See [source rules, refresh commands and human review](docs/SOURCED_REMINDERS.md). This improves traceability; real factual accuracy has not been benchmarked.
 
 ## Accuracy, honestly
 
@@ -58,7 +62,7 @@ Measured on synthetic frames (cast photos pasted into 1920×1080 frames, the tes
 | Hard (35–110 px, blur, JPEG), of the 508 detected faces | 78% (396 of 508) | 0% | 22% | 0% of 5,080 |
 | Hard, counting all 570 frames (62 with no face found count as misses) | ≈69.5% (396 of 570) | 0% | 30.5% | n/a |
 
-The percentage on a card is a similarity score, labelled "match strength", not the probability of being right. Real-world accuracy is not yet measured: the app logs (locally, no images) each identification and the "Wrong?" / "Missed someone" buttons save frames so it can be.
+The percentage on a card is a similarity score, labelled "match strength", not the probability of being right. Real-world accuracy is not yet measured: the app logs (locally, no images) each identification and optional evaluation captures support real-frame scoring. Debug/feedback images require a separate storage opt-in.
 
 Real-frame collection and labelling: [local evaluation workflow](docs/REAL_FRAME_EVALUATION.md). Evaluation is opt-in and saves entire-display captures locally.
 
@@ -72,7 +76,7 @@ Real-frame collection and labelling: [local evaluation workflow](docs/REAL_FRAME
 
 ## Privacy
 
-Local: face matching, library, notes, positions, accuracy log. Network: TMDB (cast and episode info); episode summaries to Claude once per added show (to write notes); for Ask/React, your question and a screenshot of your Chrome window to Claude, only after you tick the privacy box. No analytics, no accounts, no server run by this project.
+Identify processes the display locally; debug/feedback screenshot retention is off by default. Evaluation is a separate opt-in. Ask/React send your question, spoiler-filtered notes, viewing position and verified Netflix-window image to Anthropic after consent; turning window-only sharing off allows the whole display. TMDB supplies cast/episode data, and Claude generates notes. The public site has no analytics code or accounts. See [privacy boundaries and deletion controls](docs/PRIVACY.md).
 
 ## Credits and notices
 

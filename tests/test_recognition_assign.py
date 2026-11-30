@@ -61,7 +61,7 @@ def test_identify_returns_both_characters(monkeypatch):
     monkeypatch.setattr(server, "recogniser", TwoFaceRecogniser(), raising=False)
     monkeypatch.setitem(server.indexes, "s", ScriptedIndex())
     ok, buf = cv2.imencode(".png", np.zeros((8, 8, 3), np.uint8))
-    r = TestClient(server.app).post("/identify", json={
+    r = TestClient(server.app, base_url='http://127.0.0.1:8000').post("/identify", json={
         "image": base64.b64encode(buf.tobytes()).decode(), "show_id": "s", "season": 2, "episode": 1})
     assert r.status_code == 200
     ids = [c["character_id"] for c in r.json()["characters"]]
@@ -96,7 +96,7 @@ def _identify(monkeypatch, matches, first_ep=1, possible_min=None, first_season=
     if possible_min is not None:
         monkeypatch.setattr(server, "_POSSIBLE_MIN", possible_min)
     ok, buf = cv2.imencode(".png", np.zeros((8, 8, 3), np.uint8))
-    r = TestClient(server.app).post("/identify", json={
+    r = TestClient(server.app, base_url='http://127.0.0.1:8000').post("/identify", json={
         "image": base64.b64encode(buf.tobytes()).decode(), "show_id": "s", "season": 2, "episode": 1})
     assert r.status_code == 200
     return r.json()

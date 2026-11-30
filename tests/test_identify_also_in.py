@@ -52,7 +52,7 @@ def served(monkeypatch):
 
     def call(cid, season=2, episode=1):
         monkeypatch.setitem(server.indexes, "s", FakeIndex(cid))
-        r = TestClient(server.app).post("/identify", json={
+        r = TestClient(server.app, base_url='http://127.0.0.1:8000').post("/identify", json={
             "image": _png(), "show_id": "s", "season": season, "episode": episode})
         assert r.status_code == 200
         return r.json()["characters"]
@@ -89,7 +89,7 @@ def test_user_note_end_to_end_shows_only_from_its_episode_on(served):
     served.db.add_character("s-n", "s", "N", actor_name="X")                # no notes at all
     [card] = served.call("s-n")
     assert card["limited"] is True and card["current_arc"] is None
-    r = TestClient(server.app).put("/api/characters/s-n/notes", json={"entries": [
+    r = TestClient(server.app, base_url='http://127.0.0.1:8000').put("/api/characters/s-n/notes", json={"entries": [
         {"season": 2, "episode": 3, "status": "alive", "arc_type": "danger",
          "current_arc": "Mine: hides the money", "last_seen_description": "Garage"}]})
     assert r.status_code == 200
@@ -97,7 +97,7 @@ def test_user_note_end_to_end_shows_only_from_its_episode_on(served):
     def at(season, episode, progress=None):
         server.indexes["s"] = FakeIndex("s-n")
         body = {"image": _png(), "show_id": "s", "season": season, "episode": episode, "progress": progress}
-        return TestClient(server.app).post("/identify", json=body).json()
+        return TestClient(server.app, base_url='http://127.0.0.1:8000').post("/identify", json=body).json()
 
     assert at(2, 2, 0.99)["characters"] == []                               # not introduced yet: hidden
     start = at(2, 3, 0.1)["characters"][0]

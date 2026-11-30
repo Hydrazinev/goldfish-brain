@@ -345,13 +345,16 @@ def test_identify_saves_the_latest_frame_as_last_capture(tmp_path, monkeypatch):
     from fastapi import HTTPException
     s = _server()
     monkeypatch.setattr(s, "_DATA_DIR", tmp_path)
+    cfg = tmp_path/'config.json'
+    cfg.write_text(json.dumps({'save_debug_captures': True}))
+    monkeypatch.setattr(s, '_CONFIG_PATH', cfg)
     b64, raw = _jpeg_b64()
     with pytest.raises(HTTPException):          # show not loaded: the frame is kept anyway
         s.identify(s.IdentifyRequest(image=b64, show_id="nope-xyz", season=1, episode=1))
     assert (tmp_path / "last_capture.jpg").read_bytes() == raw
     b64b, _ = _jpeg_b64()
     s._save_last_capture(b64b, None, tmp_path)   # overwritten, no leftover temp file
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["last_capture.jpg"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ['config.json', "last_capture.jpg"]
 
 
 def test_saving_the_capture_never_fails_the_request(tmp_path):

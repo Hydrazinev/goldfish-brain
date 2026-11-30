@@ -13,7 +13,7 @@ LOCK = threading.RLock()
 
 def redact(text, secrets=()):
     text = str(text)
-    for secret in sorted({s for s in secrets if s}, key=len, reverse=True):
+    for secret in sorted({s for s in secrets if s and len(s) >= 8}, key=len, reverse=True):
         for value in (secret, quote(secret, safe=''), quote_plus(secret)):
             text = text.replace(value, '[REDACTED]')
     return re.sub(r'(?i)([?&](?:api_key|access_token|token|key)=)[^&\s\'"<>]+',

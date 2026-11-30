@@ -89,7 +89,8 @@ final class PopupWindowResizeTests: XCTestCase {
         model.flip()
         spin(1.5)
         XCTAssertGreaterThan(front, 300)
-        XCTAssertGreaterThan(window.currentFrame.height, 300, "back face is sized too")
+        XCTAssertGreaterThan(window.currentFrame.height, 200, "the no-evidence back face is measured")
+        XCTAssertGreaterThan(abs(front-window.currentFrame.height), 20, "window follows the shorter no-evidence view")
         XCTAssertLessThanOrEqual(window.currentFrame.maxY, screen.maxY)
     }
 }

@@ -77,9 +77,11 @@ final class ScreenCaptureKitCapture: ScreenCapturing {
                 .sorted { (rank[$0.windowID] ?? Int.max) < (rank[$1.windowID] ?? Int.max) }   // front to back
                 .map { ChromeWindowPicker.Candidate(windowID: $0.windowID,
                                                     bundleID: $0.owningApplication?.bundleIdentifier,
-                                                    layer: $0.windowLayer, onScreen: $0.isOnScreen, frame: $0.frame) }
-            guard let id = ChromeWindowPicker.choose(from: candidates),
-                  let window = content.windows.first(where: { $0.windowID == id }) else { throw CaptureError.noChromeWindow }
+                                                    layer: $0.windowLayer, onScreen: $0.isOnScreen, frame: $0.frame, title: $0.title) }
+            return try await ChromeWindowPicker.captureVerified(candidates: candidates, readWindow: {
+                await offMain { ChromeWindowPicker.readForegroundWindow() }
+            }, capture: { id in
+            guard let window = content.windows.first(where: { $0.windowID == id }) else { throw CaptureError.noChromeWindow }
 
             let filter = SCContentFilter(desktopIndependentWindow: window)
             let pixelScale = max(1, CGFloat(filter.pointPixelScale))
@@ -90,6 +92,7 @@ final class ScreenCaptureKitCapture: ScreenCapturing {
             config.height = Int(size.height)
             config.showsCursor = false
             return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+            })
         } catch let error as CaptureError {
             throw error
         } catch {

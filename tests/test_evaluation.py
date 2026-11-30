@@ -49,7 +49,7 @@ def env(tmp_path, monkeypatch):
     _, raw = cv2.imencode('.jpg', np.full((16,16,3),120,np.uint8))
     request = {'image':base64.b64encode(raw).decode(),'show_id':'s','season':1,'episode':2,'progress':.3}
     def capture():
-        response = TestClient(server.app).post('/identify',json=request)
+        response = TestClient(server.app, base_url='http://127.0.0.1:8000').post('/identify',json=request)
         assert response.status_code == 200
         return response
     def enable():

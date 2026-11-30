@@ -89,7 +89,7 @@ class Env:
             permissions=lambda: {"screen_recording": True})
         app = FastAPI()
         api_routes.install(app, deps)
-        self.client = TestClient(app)
+        self.client = TestClient(app, base_url='http://127.0.0.1:8000')
 
     def _tmdb_get(self, path, params):
         self.tmdb_calls.append((path, params))
@@ -410,7 +410,7 @@ def test_open_allows_only_whitelisted_targets():
         config_path=e.config_path, env_path=e.config_path.parent / ".env",
         get_db=lambda: e.db, keystore=e.keys, key_check=e.check, runner=e.runner,
         tmdb_get=lambda p, q: {}, permissions=lambda: {}, open_target=opened.append))
-    c = TestClient(app)
+    c = TestClient(app, base_url='http://127.0.0.1:8000')
     assert c.post("/api/open", json={"target": "screen_recording"}).json()["ok"] is True
     assert opened[-1].startswith("x-apple.systempreferences:")
     assert "ScreenCapture" in opened[-1]
@@ -442,7 +442,7 @@ def _env_with_photos(files: dict):
         config_path=e.config_path, env_path=d / ".env", get_db=lambda: e.db,
         keystore=e.keys, key_check=e.check, runner=e.runner,
         tmdb_get=lambda p, q: {}, permissions=lambda: {}, data_dir=d))
-    return TestClient(app)
+    return TestClient(app, base_url='http://127.0.0.1:8000')
 
 
 def test_photo_served_for_known_character():
@@ -534,7 +534,7 @@ def test_state_does_not_probe_permissions_unless_asked():
         config_path=e.config_path, env_path=e.config_path.parent / ".env", get_db=lambda: e.db,
         keystore=e.keys, key_check=e.check, runner=e.runner, tmdb_get=lambda p, q: {},
         permissions=lambda: calls.append(1) or {"screen_recording": True}))
-    c = TestClient(app)
+    c = TestClient(app, base_url='http://127.0.0.1:8000')
     body = c.get("/api/state").json()
     assert calls == [] and body["permissions"] == {"screen_recording": None}
     assert c.get("/api/state?permissions=1").json()["permissions"] == {"screen_recording": True}

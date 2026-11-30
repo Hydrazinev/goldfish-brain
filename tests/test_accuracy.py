@@ -50,7 +50,7 @@ def _identify(monkeypatch, table, margin=0.0):
     monkeypatch.setattr(server, "_MIN_MARGIN", margin)
     monkeypatch.setitem(server.indexes, "s", Index(table))
     ok, buf = cv2.imencode(".png", np.zeros((8, 8, 3), np.uint8))
-    return TestClient(server.app).post("/identify", json={
+    return TestClient(server.app, base_url='http://127.0.0.1:8000').post("/identify", json={
         "image": base64.b64encode(buf.tobytes()).decode(), "show_id": "s", "season": 2, "episode": 1})
 
 
@@ -132,7 +132,7 @@ def _client(d):
                               permissions=lambda: {}, data_dir=d)
     app = FastAPI()
     api_routes.install(app, deps)
-    return TestClient(app)
+    return TestClient(app, base_url='http://127.0.0.1:8000')
 
 
 def test_summary_empty():

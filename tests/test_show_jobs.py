@@ -52,6 +52,8 @@ class Harness:
 
         def spawn(cmd, **kw):
             self.cmds.append((cmd, kw))
+            if cmd[1].endswith('rebuild_reminders.py'):
+                return FakeProc([])
             return self.procs.pop(0)
 
         self.runner = ShowSetupRunner(
@@ -116,7 +118,8 @@ def test_without_notes_faces_map_to_full_range():
     h.runner.start("Breaking Bad", 1396, None, with_notes=False)
     st = h.wait()
     assert 50 in seen and st["state"] == "done" and st["percent"] == 100
-    assert len(h.cmds) == 1                       # populate never spawned
+    assert len(h.cmds) == 2                       # faces + free episode sources; no Claude population
+    assert h.cmds[1][0][1].endswith('rebuild_reminders.py')
 
 
 def test_second_start_raises_job_busy():

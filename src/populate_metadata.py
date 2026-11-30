@@ -360,6 +360,7 @@ def main():
 
         print(f"Fetching episode guide for '{show_name}' from TMDB …")
         guide = _get_episode_guide(tmdb_id, tmdb_key)
+        db.store_episode_sources(show_id, guide)
         episodes = [(g["season"], g["episode"]) for g in guide]
         print(f"Found {len(episodes)} episodes across {episodes[-1][0]} seasons")
         print(f"Generating arc data for {len(characters)} characters × {len(episodes)} episodes …")

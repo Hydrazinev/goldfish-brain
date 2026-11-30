@@ -75,16 +75,6 @@ final class IdentifyFlow {
         self.progressProvider = progressProvider
     }
 
-    /// Keeps the latest analysed frame at ~/Library/Logs/GoldfishBrain/last_capture.jpg (overwritten each time,
-    /// never uploaded) so "it didn't recognise anyone" can be diagnosed by looking at the frame.
-    private static func saveLastCapture(_ data: Data) {
-        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
-              let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
-        let url = lib.appendingPathComponent("Logs/GoldfishBrain/last_capture.jpg")
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: url, options: .atomic)
-    }
-
     /// True while an identify is in flight (the hotkey is ignored then).
     var isRunning: Bool { running }
 
@@ -139,7 +129,6 @@ final class IdentifyFlow {
             case .unencodable: return model.fail(.other)
             case .jpeg(let data):
                 jpeg = data
-                Self.saveLastCapture(data)   // local debug copy: what the app actually sees
             }
 
             let episode = try await EpisodeDetection.resolve(

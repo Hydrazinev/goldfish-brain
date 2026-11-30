@@ -23,13 +23,14 @@ def _env(capture=False):
     d = Path(tempfile.mkdtemp())
     if capture:
         (d / "last_capture.jpg").write_bytes(b"\xff\xd8JPEGDATA")
+        (d / 'config.json').write_text(json.dumps({'save_debug_captures': True}))
     deps = api_routes.ApiDeps(config_path=d / "config.json", env_path=d / ".env",
                               get_db=lambda: None, keystore=_Keys(), key_check=None,
                               runner=None, tmdb_get=lambda p, q: {},
                               permissions=lambda: {}, data_dir=d)
     app = FastAPI()
     api_routes.install(app, deps)
-    return d, TestClient(app)
+    return d, TestClient(app, base_url='http://127.0.0.1:8000')
 
 
 def _post(c, **over):
