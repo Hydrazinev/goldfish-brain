@@ -1,6 +1,6 @@
 # Goldfish Brain — AI Context
 
-> The app is **Goldfish Brain** everywhere: public GitHub repo `goldfish-brain`, MIT, site in `site/` (Vercel: goldfish-brain.vercel.app, mirror on GitHub Pages), one-command `./install.sh`. Names: Xcode target/module `GoldfishBrain`, product `Goldfish Brain.app`, Keychain service `goldfish-brain`, env vars `GOLDFISHBRAIN_*`, database `data/goldfish-brain.db`, logs `~/Library/Logs/GoldfishBrain`, app data `~/Library/Application Support/GoldfishBrain`. Never put personal data in the repo (it is public): `.env`, `data/` DB/config/feedback/eval, `mac/Config/Local.xcconfig` are git-ignored.
+> The app is **Goldfish Brain** everywhere: public GitHub repo `goldfish-brain`, MIT, site in `site/` (hosted on Vercel: goldfish-brain.vercel.app), one-command `./install.sh`. Names: Xcode target/module `GoldfishBrain`, product `Goldfish Brain.app`, Keychain service `goldfish-brain`, env vars `GOLDFISHBRAIN_*`, database `data/goldfish-brain.db`, logs `~/Library/Logs/GoldfishBrain`, app data `~/Library/Application Support/GoldfishBrain`. Never put personal data in the repo (it is public): `.env`, `data/` DB/config/feedback/eval, `mac/Config/Local.xcconfig` are git-ignored.
 
 ## What This Project Is
 
