@@ -235,3 +235,14 @@ body{font-size:16px;line-height:1.65}
 @keyframes installGlow{0%,100%{box-shadow:0 0 0 2px var(--olive),0 18px 60px #ccd69b33}50%{box-shadow:0 0 0 3px var(--olive),0 18px 80px #ccd69b88}}
 @media (prefers-reduced-motion:reduce){.install-now{animation:none}}
 @media (max-width:900px){.install-now-head strong{font-size:22px}.install-now-cmd{flex-direction:column}.hero-copy-btn{padding:12px}}
+
+/* ---- install box, darker glass look ---- */
+.install-now{background:rgba(14,22,17,.74);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--paper);
+  border:1px solid #ccd69b88;box-shadow:0 0 0 1px #ccd69b22,0 18px 60px #00000066,0 0 40px #ccd69b22;animation:installGlowDark 3.4s ease-in-out infinite}
+.install-now-head strong{color:#f3f0e6;font-size:28px}
+.install-now-cmd{background:#080c09;border:1px solid #ccd69b44}
+.install-now-cmd code{color:#dfe9c4}
+.hero-copy-btn{background:var(--olive);color:#141a15}
+.install-now .copy-status{color:#ccd69b}
+@keyframes installGlowDark{0%,100%{box-shadow:0 0 0 1px #ccd69b22,0 18px 60px #00000066,0 0 24px #ccd69b22}50%{box-shadow:0 0 0 1px #ccd69b55,0 18px 60px #00000066,0 0 56px #ccd69b55}}
+.install-now{margin-top:24px}
