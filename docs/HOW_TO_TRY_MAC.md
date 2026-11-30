@@ -13,7 +13,7 @@ Quit the Python app first: both want port 8000 and the same hotkey.
   `DEVELOPMENT_TEAM` so macOS keeps your permissions across rebuilds. Without it the script signs ad hoc
   and prints a warning; you then have to re-grant permissions after every rebuild.
 - A film icon appears in the menu bar. Its first line says "Warming up…" for up to ~90 s, then "Ready · <show> · S04E04".
-- Logs: `~/Library/Logs/CineID/engine.log`. Quit from the menu (it stops the engine).
+- Logs: `~/Library/Logs/GoldfishBrain/engine.log`. Quit from the menu (it stops the engine).
 
 ## Permissions to grant (System Settings → Privacy & Security)
 1. **Screen Recording** → Goldfish Brain (needed to take the screenshot). The popup tells you if it is missing.

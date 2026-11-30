@@ -6,7 +6,7 @@ Short version: on **synthetic** frames the face matcher never gave a wrong name 
 
 1. InsightFace `buffalo_l` finds faces and makes a 512-number embedding per face.
 2. Each character has one reference embedding (the mean of their cleaned TMDB photos).
-3. A face is matched only when its best similarity is at least **0.5** (`_SIMILARITY_THRESHOLD`) and, if `CINEID_MIN_MARGIN` is set above 0, its lead over the runner-up is at least that margin. Each character is claimed by at most one face.
+3. A face is matched only when its best similarity is at least **0.5** (`_SIMILARITY_THRESHOLD`) and, if `GOLDFISHBRAIN_MIN_MARGIN` is set above 0, its lead over the runner-up is at least that margin. Each character is claimed by at most one face.
 4. Otherwise the card says "not sure / not recognised". It never guesses a name.
 
 The percentage on the card is **match strength**: how similar the face is to the reference photos. It is not the probability that the name is right.
@@ -39,7 +39,7 @@ The hard-set figure above is **of the 508 detected faces** (396 correct). Counti
 
 ## Decisions
 
-- **Margin rule: built, defaulted to 0 (off).** The rule only helps when a wrong name is otherwise possible, and the benchmark produced none, so it had nothing to reduce. It also cost nothing here, but a rule that cannot be shown to help does not ship switched on. Set `CINEID_MIN_MARGIN=0.05` to try it. Revisit with real frames from the feedback log.
+- **Margin rule: built, defaulted to 0 (off).** The rule only helps when a wrong name is otherwise possible, and the benchmark produced none, so it had nothing to reduce. It also cost nothing here, but a rule that cannot be shown to help does not ship switched on. Set `GOLDFISHBRAIN_MIN_MARGIN=0.05` to try it. Revisit with real frames from the feedback log.
 - **Reference-photo clean-up: on, cut-off 0.3.** Each photo is compared with the mean of the character's other photos. Over 879 photos, same-person scores start at 0.34 and the median is 0.83; one photo scored 0.07 (`beef-naomi/tmdb_2.jpg`). At any cut-off from 0.2 to 0.4 exactly **1 photo** is flagged in total (0 in the other 10 shows). 0.3 sits in the gap. Ingest leaves a flagged photo out of the average (the file stays on disk) and never goes below 3 photos so the gallery still builds. Existing shows and indexes were **not** touched. To see suspects: `venv/bin/python src/audit_photos.py --show <id>` (read-only).
 - **Popup label:** "Match" is now "Match strength".
 
@@ -85,7 +85,7 @@ Counting the 29 undetected hard test frames as misses (243 frames): 68.7% clean 
 - Detection of small faces is untouched: faces the detector misses stay missed.
 - Small sample (214 hard frames over 81 characters): a 9-point gain is well outside noise on these frames, but the exact figure is not precise.
 
-**Integration (new shows only).** `src/ingest.py` now calls `gallery_aug.build_gallery`, which averages clean photos plus 4 degraded copies each and falls back to the plain gallery on any error; `CINEID_GALLERY_AUG=0` switches it off. **Existing shows and indexes were not touched.** `scripts/rebuild_gallery.py --show <id>` prints what it would change and writes nothing unless `--apply` (it then backs up `embeddings.faiss`/`.meta` as `.bak`). It was not run on any real show. Tests use a fake recogniser (`tests/test_gallery_aug.py`).
+**Integration (new shows only).** `src/ingest.py` now calls `gallery_aug.build_gallery`, which averages clean photos plus 4 degraded copies each and falls back to the plain gallery on any error; `GOLDFISHBRAIN_GALLERY_AUG=0` switches it off. **Existing shows and indexes were not touched.** `scripts/rebuild_gallery.py --show <id>` prints what it would change and writes nothing unless `--apply` (it then backs up `embeddings.faiss`/`.meta` as `.bak`). It was not run on any real show. Tests use a fake recogniser (`tests/test_gallery_aug.py`).
 
 ### B. Calibrated confidence
 

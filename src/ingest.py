@@ -264,7 +264,7 @@ def ingest_show(show_name: str, tmdb_id: Optional[int] = None) -> None:
 
     # Step 2 — fetch full cast
     cast = _get_cast(tmdb_id, api_key)
-    _max_cast = os.environ.get("CINEID_MAX_CAST")        # developer/test knob
+    _max_cast = os.environ.get("GOLDFISHBRAIN_MAX_CAST")        # developer/test knob
     if _max_cast and _max_cast.isdigit():
         cast = cast[: int(_max_cast)]
     print(f"Cast fetched: {len(cast)} characters (top {_TOP_CAST_LIMIT})")
@@ -364,7 +364,7 @@ def ingest_show(show_name: str, tmdb_id: Optional[int] = None) -> None:
     # Save FAISS index
     index_path = show_dir / "embeddings.faiss"
     index.save(index_path)
-    if os.environ.get("CINEID_GALLERY_AUG", "1") != "0":
+    if os.environ.get("GOLDFISHBRAIN_GALLERY_AUG", "1") != "0":
         (show_dir / "gallery_aug.flag").write_text("1")     # calibration was fitted on the clean gallery
 
     # Mark show ready
@@ -390,7 +390,7 @@ def ingest_show(show_name: str, tmdb_id: Optional[int] = None) -> None:
 # ------------------------------------------------------------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Ingest a TV show into CineID")
+    parser = argparse.ArgumentParser(description="Ingest a TV show into Goldfish Brain")
     parser.add_argument("--show", required=True, metavar="NAME",
                         help='Show name, e.g. "Breaking Bad"')
     parser.add_argument("--tmdb-id", type=int, default=None, metavar="ID",

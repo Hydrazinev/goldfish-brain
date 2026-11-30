@@ -2,10 +2,10 @@
 
 ## 1. Start it
 ```bash
-cd ~/Projects/cineid
+cd ~/Projects/goldfish-brain
 ./start.sh          # run from Terminal.app, not VSCode
 ```
-A film icon appears in the menu bar. (`CineID.app` in this folder runs the same
+A film icon appears in the menu bar. (`Goldfish Brain.app` in this folder runs the same
 script on double-click — untested for macOS permissions; use `./start.sh` first.)
 
 If nothing is set up yet (no TMDB key, or no ready show), the Goldfish Brain window opens
@@ -30,7 +30,7 @@ venv/bin/python scripts/check_claude.py
 ```
 Both Watch Buddy and character notes now use **Claude Haiku 5.5**
 (`claude-haiku-5-5`, the cheapest model). To try another model, set
-`CINEID_MODEL=claude-sonnet-5-5` before `./start.sh`.
+`GOLDFISHBRAIN_MODEL=claude-sonnet-5-5` before `./start.sh`.
 
 ## 3. Add a show
 Menu bar icon → **Add a Show…** → type the title → click the right poster →
@@ -63,7 +63,7 @@ venv/bin/pytest tests/ -q
   unit-tested against the documented Haiku 5.5 settings (effort low, thinking off, no
   sampling params). Run `scripts/check_claude.py` first; if it fails, the message says why.
 - Watch Buddy's window-only screenshot and its spoken reaction; the popup's look and
-  the new "Identifying…" state; the `CineID.app` launcher's permission behaviour.
+  the new "Identifying…" state; the `Goldfish Brain.app` launcher's permission behaviour.
 - Esc to dismiss: the popup is a borderless window that likely can't receive key
   presses, so the hint now says "click anywhere to dismiss".
 - Recognition accuracy on real on-screen frames (only reference-photo tests exist).

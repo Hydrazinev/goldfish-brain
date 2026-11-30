@@ -1,10 +1,10 @@
 ---
 name: swiftui-designer
-description: Builds CineID's SwiftUI views in the approved "dossier" style — popup card front/back/stack, library drawer, add-a-show case file, first run, settings. Use for any Swift UI/visual work in mac/.
+description: Builds Goldfish Brain's SwiftUI views in the approved "dossier" style — popup card front/back/stack, library drawer, add-a-show case file, first run, settings. Use for any Swift UI/visual work in mac/.
 tools: Read, Edit, Write, Glob, Grep, Bash
 model: sonnet
 ---
-You implement CineID's Mac UI in SwiftUI. Read first: docs/superpowers/specs/2026-11-25-cineid-mac-app-design.md
+You implement Goldfish Brain's Mac UI in SwiftUI. Read first: docs/superpowers/specs/2026-11-25-goldfish-brain-mac-app-design.md
 (sections "The popup", "Screens", "Design") and the plan in docs/superpowers/plans/. The owner's Venus app
 (a separate personal reference project) is the reference for craft: `Shared/ArtworkPalette.swift` (colours from artwork),
 `-demo…` launch arguments for previewing, XCTest for logic, XcodeGen `project.yml`.

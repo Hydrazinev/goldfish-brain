@@ -1,9 +1,9 @@
-"""The one place CineID talks to Claude.
+"""The one place Goldfish Brain talks to Claude.
 
 Both Watch Buddy (screenshot + story context -> a short reaction) and the
 character-notes generator (populate_metadata) go through here, so the model
 and its settings are chosen once. Default model is Claude Haiku 5.5, the
-cheapest current Claude model; override with CINEID_MODEL if ever needed.
+cheapest current Claude model; override with GOLDFISHBRAIN_MODEL if ever needed.
 
 Haiku 5.5 rules this module respects: no sampling params (temperature etc.
 400), no assistant prefill (400), effort defaults to "medium" so we set "low",
@@ -61,8 +61,8 @@ def build_request(prompt: str, *, max_tokens: int,
         # schema. Without it Haiku answers in prose when it is unsure.
         output_config["format"] = {"type": "json_schema", "schema": json_schema}
     # An explicit per-call model (e.g. Sonnet for "Ask about this scene") wins;
-    # otherwise CINEID_MODEL, otherwise the cheap default.
-    model = model or os.environ.get("CINEID_MODEL", DEFAULT_MODEL)
+    # otherwise GOLDFISHBRAIN_MODEL, otherwise the cheap default.
+    model = model or os.environ.get("GOLDFISHBRAIN_MODEL", DEFAULT_MODEL)
     req = {
         "model": model,
         "max_tokens": max_tokens,
@@ -85,7 +85,7 @@ def _call(client, req: dict):
             raise
         if isinstance(exc, anthropic.AuthenticationError):
             raise LLMError("Your Anthropic API key was rejected. "
-                           "Update it in CineID → Settings.") from exc
+                           "Update it in Goldfish Brain → Settings.") from exc
         if isinstance(exc, anthropic.PermissionDeniedError):
             raise LLMError("Your Anthropic API key doesn't have access to "
                            "this model.") from exc

@@ -14,7 +14,7 @@ from show_jobs import JobBusy, ShowSetupRunner
 
 
 def ev(event, **kw):
-    return "@@CINEID " + json.dumps({"event": event, **kw}) + "\n"
+    return "@@GOLDFISHBRAIN " + json.dumps({"event": event, **kw}) + "\n"
 
 
 class FakeProc:
@@ -78,14 +78,14 @@ def _db_with_show(h, show_id="breaking-bad", status="ingesting"):
 def test_parse_line_roundtrip():
     assert job_events.parse_line(ev("faces", current=1)) == {"event": "faces", "current": 1}
     assert job_events.parse_line("tqdm noise") is None
-    assert job_events.parse_line("@@CINEID {not json") is None
+    assert job_events.parse_line("@@GOLDFISHBRAIN {not json") is None
 
 
 def test_emit_is_silent_unless_enabled(monkeypatch, capsys):
-    monkeypatch.delenv("CINEID_EVENTS", raising=False)
+    monkeypatch.delenv("GOLDFISHBRAIN_EVENTS", raising=False)
     job_events.emit("faces", current=1)
     assert capsys.readouterr().out == ""
-    monkeypatch.setenv("CINEID_EVENTS", "1")
+    monkeypatch.setenv("GOLDFISHBRAIN_EVENTS", "1")
     job_events.emit("faces", current=1)
     assert job_events.parse_line(capsys.readouterr().out) == {"event": "faces", "current": 1}
 
@@ -191,7 +191,7 @@ def test_non_event_lines_go_to_details_only():
     h.runner.start("Breaking Bad", 1396, None, with_notes=False)
     st = h.wait()
     assert "Searching TMDB…" in st["details"]
-    assert all("@@CINEID" not in d for d in st["details"])
+    assert all("@@GOLDFISHBRAIN" not in d for d in st["details"])
 
 
 def test_subprocess_env_and_command():
@@ -200,7 +200,7 @@ def test_subprocess_env_and_command():
     h.wait()
     cmd, kw = h.cmds[0]
     assert cmd[1].endswith("ingest.py") and "--tmdb-id" in cmd and "1396" in cmd
-    assert kw["env"]["CINEID_EVENTS"] == "1" and kw["env"]["TMDB_API_KEY"] == "k"
+    assert kw["env"]["GOLDFISHBRAIN_EVENTS"] == "1" and kw["env"]["TMDB_API_KEY"] == "k"
     assert kw["env"]["TQDM_DISABLE"] == "1"
 
 
@@ -213,14 +213,14 @@ def test_character_notes_use_the_stronger_model_but_ingest_does_not():
     h.wait()
     ingest_env, populate_env = h.cmds[0][1]["env"], h.cmds[1][1]["env"]
     assert h.cmds[1][0][1].endswith("populate_metadata.py")
-    assert populate_env["CINEID_MODEL"] == "claude-sonnet-5-5"
-    assert "CINEID_MODEL" not in ingest_env or ingest_env["CINEID_MODEL"] != "claude-sonnet-5-5"
+    assert populate_env["GOLDFISHBRAIN_MODEL"] == "claude-sonnet-5-5"
+    assert "GOLDFISHBRAIN_MODEL" not in ingest_env or ingest_env["GOLDFISHBRAIN_MODEL"] != "claude-sonnet-5-5"
 
 
 def test_notes_model_can_be_overridden(monkeypatch):
-    monkeypatch.setenv("CINEID_NOTES_MODEL", "claude-haiku-5-5")
+    monkeypatch.setenv("GOLDFISHBRAIN_NOTES_MODEL", "claude-haiku-5-5")
     h = Harness([FakeProc([ev("faces_done", ingested=1, skipped=0)]),
                  FakeProc([ev("notes_done", ok=1, failed=0, usable=1, total=1)])])
     h.runner.start("Breaking Bad", 1396, None, with_notes=True)
     h.wait()
-    assert h.cmds[1][1]["env"]["CINEID_MODEL"] == "claude-haiku-5-5"
+    assert h.cmds[1][1]["env"]["GOLDFISHBRAIN_MODEL"] == "claude-haiku-5-5"

@@ -58,7 +58,7 @@ def embed(cache_path: Path, limit: int | None):
     app = FaceAnalysis(name="buffalo_l", providers=["CPUExecutionProvider"])
     app.prepare(ctx_id=0, det_size=(640, 640))
     rng = random.Random(7)
-    db = sqlite3.connect(f"file:{ROOT/'data'/'cineid.db'}?mode=ro", uri=True)
+    db = sqlite3.connect(f"file:{ROOT/'data'/'goldfish-brain.db'}?mode=ro", uri=True)
     actor = {r[0]: r[1] for r in db.execute("select character_id, actor_name from characters")}
     out = {"photos": {}, "frames": {}, "actor": actor}   # photos[(show,cid)] = [(name, emb)], frames[(show,cid)] = (name, emb, face_h) | None
     for show_dir in sorted((ROOT / "data" / "shows").iterdir()):

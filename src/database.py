@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-_DEFAULT_DB = Path("data/cineid.db")
+_DEFAULT_DB = Path("data/goldfish-brain.db")
 
 
 class CharacterDB:
@@ -512,7 +512,7 @@ class CharacterDB:
 
 
 if __name__ == "__main__":
-    test_path = Path("data/test_cineid.db")
+    test_path = Path("data/test_goldfish-brain.db")
     db = CharacterDB(db_path=test_path)
 
     db.add_show("breaking-bad", "Breaking Bad", tmdb_id=1396)

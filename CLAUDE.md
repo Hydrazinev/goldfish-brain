@@ -1,10 +1,10 @@
-# Goldfish Brain (internal name: CineID) — AI Context
+# Goldfish Brain — AI Context
 
-> The app is branded **Goldfish Brain** (public GitHub repo `goldfish-brain`, MIT, site in `site/`, one-command `./install.sh`). Internal identifiers deliberately keep the old name so nothing breaks: Xcode target/module `CineID`, bundle id, Keychain service `cineid`, `CINEID_*` env vars, `~/Library/Logs/CineID`, the Application Support folder. The built product is `Goldfish Brain.app`. Never put personal data in the repo (it is public): `.env`, `data/` DB/config/feedback, `mac/Config/Local.xcconfig` are git-ignored.
+> The app is **Goldfish Brain** everywhere: public GitHub repo `goldfish-brain`, MIT, site in `site/` (Vercel: goldfish-brain.vercel.app, mirror on GitHub Pages), one-command `./install.sh`. Names: Xcode target/module `GoldfishBrain`, product `Goldfish Brain.app`, Keychain service `goldfish-brain`, env vars `GOLDFISHBRAIN_*`, database `data/goldfish-brain.db`, logs `~/Library/Logs/GoldfishBrain`, app data `~/Library/Application Support/GoldfishBrain`. Never put personal data in the repo (it is public): `.env`, `data/` DB/config/feedback/eval, `mac/Config/Local.xcconfig` are git-ignored.
 
 ## What This Project Is
 
-CineID is a macOS app (personal use, owner watches Netflix in Chrome) that identifies TV show characters using face recognition. Press ⌘⇧X while watching: it screenshots the screen, detects faces, looks up characters, and shows a "dossier" paper-card popup with name, actor, story notes and "Also in" credits — with spoiler protection by the viewer's season/episode. The shipping shell is the native Swift app in `mac/`; it supervises the Python engine (`src/server.py`, port 8000). The older PyObjC shell (`src/desktop_app.py`, `./start.sh`) still works but is legacy. Never run both at once (same port + hotkey).
+Goldfish Brain is a macOS app (personal use, owner watches Netflix in Chrome) that identifies TV show characters using face recognition. Press ⌘⇧X while watching: it screenshots the screen, detects faces, looks up characters, and shows a "dossier" paper-card popup with name, actor, story notes and "Also in" credits — with spoiler protection by the viewer's season/episode. The shipping shell is the native Swift app in `mac/`; it supervises the Python engine (`src/server.py`, port 8000). The older PyObjC shell (`src/desktop_app.py`, `./start.sh`) still works but is legacy. Never run both at once (same port + hotkey).
 
 ## Architecture
 
@@ -13,9 +13,9 @@ src/
   desktop_app.py       — PyObjC macOS app: menu bar icon, setup wizard, overlay popup
   server.py            — FastAPI REST API (port 8000): /identify, /load-show, /health
   recogniser.py        — InsightFace buffalo_l face detection + embedding
-  database.py          — SQLite wrapper (data/cineid.db): shows, characters, arcs
+  database.py          — SQLite wrapper (data/goldfish-brain.db): shows, characters, arcs
   ingest.py            — Downloads actor photos from TMDB, builds FAISS index
-  populate_metadata.py — Claude (via llm.py) writes character notes per episode, grounded in TMDB episode summaries; new shows run it on Sonnet 5.5 (CINEID_NOTES_MODEL overrides), Watch Buddy stays on Haiku 5.5
+  populate_metadata.py — Claude (via llm.py) writes character notes per episode, grounded in TMDB episode summaries; new shows run it on Sonnet 5.5 (GOLDFISHBRAIN_NOTES_MODEL overrides), Watch Buddy stays on Haiku 5.5
   setup_show.py        — CLI to add a new show (TMDB scrape + ingest + populate)
   buddy.py             — Watch Buddy: BuddyListener audio thread, Claude vision call (via llm.py), TTS
   llm.py               — the one place that calls Claude (claude-haiku-5-5 default, effort low; per-model thinking via _thinking_for; structured outputs via ask_json(schema=))
@@ -26,10 +26,10 @@ src/
   edit_menu.py         — Edit menu for the legacy PyObjC window
   ask.py               — (new) ⌘⇧E "Ask": spoiler-safe answer about the current scene (Sonnet 5.5); `mode: "react"` = ⌘⇧R Watch Buddy reaction (persona from config.json `buddy`, last 3 kept in memory, tests/test_react.py)
   config_store.py      — atomic config.json writes (refuses unreadable files), .env parsing, per-show positions
-  keystore.py          — API keys in macOS Keychain (service "cineid"), env / .env fallback
+  keystore.py          — API keys in macOS Keychain (service "goldfish-brain"), env / .env fallback
   key_check.py         — validates TMDB / Anthropic keys with one cheap request
   api_routes.py        — /api/* JSON for the web UI (state, keys, search, add-a-show job, position, buddy)
-  show_jobs.py         — background "add a show" runner; parses @@CINEID JSON events from ingest/populate
+  show_jobs.py         — background "add a show" runner; parses @@GOLDFISHBRAIN JSON events from ingest/populate
   job_events.py        — emit()/parse_line() for those structured progress events
   messages.py          — plain-language error text for the hotkey path
   ui_window.py         — native WKWebView window (falls back to the browser) for the web UI
@@ -38,7 +38,7 @@ src/
 tests/               — pytest suite (run: venv/bin/pytest tests/ -q, ~280+ tests): test_bugfixes, test_api, test_show_jobs, test_llm, test_keys, test_positions, test_messages, test_buddy, test_database, test_populate, test_progress, test_static, test_episode_lookup, test_actor_credits, test_identify_also_in, test_notes_db, test_notes_api (+ test_ask, test_relationships, test_feedback, test_recognition_* when present)
 
 data/
-  cineid.db            — SQLite database
+  goldfish-brain.db            — SQLite database
   config.json          — Current show/season/episode + buddy persona settings
   shows/<show_id>/
     embeddings.faiss   — FAISS vector index of all character face embeddings
@@ -101,7 +101,7 @@ venv/bin/pytest tests/ -v
 
 ## Active Shows
 
-Run `sqlite3 data/cineid.db "SELECT show_id, show_name FROM shows;"` to list loaded shows.
+Run `sqlite3 data/goldfish-brain.db "SELECT show_id, show_name FROM shows;"` to list loaded shows.
 
 ## Database Schema
 
@@ -149,7 +149,7 @@ Old arc data without arc_type falls back to keyword detection (`_detect_arc_type
 - No `AXIsProcessTrusted()` calls — crashes. Accessibility check removed.
 - `CGColor` is a property in PyObjC, not a method: `color.CGColor` not `color.CGColor()`
 - Use `AppHelper.callAfter()` for all UI updates from background threads.
-- SF Symbol: `NSImage.imageWithSystemSymbolName_accessibilityDescription_("film.fill", "CineID")`
+- SF Symbol: `NSImage.imageWithSystemSymbolName_accessibilityDescription_("film.fill", "Goldfish Brain")`
 - `pynput<1.8` required — newer versions break the global hotkey listener on macOS.
 
 ## Environment
@@ -194,19 +194,19 @@ The overlay uses `show_id`/`season`/`episode` to look up per-episode arc data an
 
 ## Web UI, keys and adding shows (added Nov 2026)
 
-- The user-facing flow is the web UI (menu bar → Open CineID…): first run (permissions + keys), Add a Show,
+- The user-facing flow is the web UI (menu bar → Open Goldfish Brain…): first run (permissions + keys), Add a Show,
   Library (per-show season/episode), Settings (keys, Watch Buddy). Details: docs/superpowers/specs/2026-11-24-first-run-and-show-setup-design.md
   and docs/HOW_TO_TRY.md.
 - Keys: TMDB + Anthropic. Anthropic is optional (face ID works without it; character notes and Watch Buddy need it).
 - Spoiler shield (server `_visibility`): `hidden` (first appearance ahead of viewer), `limited` (no notes → name/actor only),
   `full`. Watch Buddy is paused until `buddy.disclosure_ack` is true (screenshot goes to Anthropic).
 - `config.json` is only written through `config_store` (atomic; never overwrites an unreadable file).
-- `data/cineid.db` and `data/config.json` are git-ignored (personal data).
+- `data/goldfish-brain.db` and `data/config.json` are git-ignored (personal data).
 - Check the Claude connection: `venv/bin/python scripts/check_claude.py`.
 
 ## Native Mac app (mac/)
 
-SwiftUI/AppKit rewrite of the shell; the Python engine (`src/server.py`, port 8000) stays and the app supervises it. Build/run: `./scripts/run-mac.sh` (see `docs/HOW_TO_TRY_MAC.md`); tests: `cd mac && xcodegen && xcodebuild test -scheme CineID -destination 'platform=macOS' CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES`.
+SwiftUI/AppKit rewrite of the shell; the Python engine (`src/server.py`, port 8000) stays and the app supervises it. Build/run: `./scripts/run-mac.sh` (see `docs/HOW_TO_TRY_MAC.md`); tests: `cd mac && xcodegen && xcodebuild test -scheme GoldfishBrain -destination 'platform=macOS' CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES`.
 - XcodeGen project (`mac/project.yml`); never edit the .xcodeproj. Own signing team goes in untracked `mac/Config/Local.xcconfig`.
 - `Flow/IdentifyFlow.swift` is the ⌘⇧X pipeline (permission, engine ready, capture, black frame, episode, identify, popup, 30 s engine timeout). `App/AppEnvironment.swift` wires supervisor, hotkey, popup and menu; nothing starts under XCTest.
 - Do not run the Python app and the Mac app together (same port and hotkey).
@@ -217,17 +217,17 @@ SwiftUI/AppKit rewrite of the shell; the Python engine (`src/server.py`, port 80
 - `data/last_capture.jpg` is written by the engine on every `/identify` (local, git-ignored, best effort) so feedback reports attach the frame that was identified.
 - Regular Dock app (Quit ⌘Q fully stops the engine, mic/hotkeys: privacy requirement). Opens the web UI in a WKWebView (cache cleared on open) at http://127.0.0.1:8000/ui/. Install: `./scripts/install-mac.sh` (signed Release into /Applications).
 - Popup = non-activating NSPanel "dossier" card (front/back, "1 of N" chip for several faces). Episode comes from Chrome (AppleScript over ALL windows for the netflix.com/watch tab, never `front window`, never launches Chrome), season via `/api/episodes/season`, fallback OCR/stored position. Known gap: with player controls hidden the episode can't be read (mouse nudge not built).
-- Logs: ~/Library/Logs/CineID/app.log (+ last_capture.jpg); `-identifyNow` launch arg is a diagnostic.
+- Logs: ~/Library/Logs/GoldfishBrain/app.log (+ last_capture.jpg); `-identifyNow` launch arg is a diagnostic.
 
 ## Spoilers, notes and credits (Nov 2026)
 
 - Spoiler model (server.py): `_visibility` full/limited/hidden; `_pick_arc` uses the previous episode's end state ("AS OF START OF EPISODE") until progress ≥ 0.9 of the episode; `_limited_result` strips story fields. Any new feature that builds text from character data or episode summaries MUST go through this logic (run the spoiler-auditor agent after changes).
-- Notes: AI notes per episode in `character_arcs` (Sonnet 5.5 for new shows via show_jobs `CINEID_NOTES_MODEL`). The owner can write their own: web UI library → character editor (`GET/PUT /api/characters/{id}/notes`); user rows survive regeneration, a user-edited bio does not yet (populate_metadata overwrites it).
+- Notes: AI notes per episode in `character_arcs` (Sonnet 5.5 for new shows via show_jobs `GOLDFISHBRAIN_NOTES_MODEL`). The owner can write their own: web UI library → character editor (`GET/PUT /api/characters/{id}/notes`); user rows survive regeneration, a user-edited bio does not yet (populate_metadata overwrites it).
 - "Also in": `actor_credits.py` caches TMDB credits per actor; `/identify` returns `also_in` (titles only, the current show excluded).
 - Relationship map (web UI, per show), Ask (⌘⇧E, typing; `POST /api/ask`, needs `buddy.disclosure_ack` for the screenshot) and "Wrong?" feedback (`POST /api/feedback` → data/feedback/, git-ignored) were added Nov 25–26; see their tests (test_relationships, test_ask, test_feedback).
 - Popup micro-UX rules: instant "Looking…" state, same hotkey / Esc / click-away dismiss, auto-fade 12 s (20 s for Ask) paused on hover, "Spoiler-safe up to SxEy" caption.
 - Concurrency: `CharacterDB` uses per-thread SQLite connections (a shared connection segfaulted the engine). `/api/state` permission probe is opt-in (`?permissions=1`) and cached 10 s.
 - LLM gotchas: Haiku 5.5 → thinking `disabled`; Sonnet 5.5 rejects `disabled` and needs `between_tools`; use structured outputs (`ask_json(schema=)`) because Haiku answers in prose when unsure.
-- Accuracy: engine logs data/accuracy_log.jsonl (no images; GET /api/accuracy/summary); margin rule CINEID_MIN_MARGIN defaults 0 (benchmark showed no wrong names); ingest drops outlier reference photos (src/photo_clean.py, audit with src/audit_photos.py); method + numbers in docs/ACCURACY.md; popup label is 'match strength'.
+- Accuracy: engine logs data/accuracy_log.jsonl (no images; GET /api/accuracy/summary); margin rule GOLDFISHBRAIN_MIN_MARGIN defaults 0 (benchmark showed no wrong names); ingest drops outlier reference photos (src/photo_clean.py, audit with src/audit_photos.py); method + numbers in docs/ACCURACY.md; popup label is 'match strength'.
 - Real-frame evaluation (opt-in `eval_mode`, data/eval/, Evaluate tab at /ui/#/eval, scripts/replay_recognition.py + score_recognition.py): see docs/REAL_FRAME_EVALUATION.md. It saves the whole display locally; never commit data/eval.
 - Notes editor: GET returns a redacted view; PUT merges so hidden text is never deleted (unchanged view keeps stored text; edits keep hidden parts). Augmented galleries are marked by gallery_aug.flag; calibrated_confidence is only emitted for shows without it.

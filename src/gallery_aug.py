@@ -51,8 +51,8 @@ _log = logging.getLogger(__name__)
 
 
 def enabled() -> bool:
-    """On by default; CINEID_GALLERY_AUG=0 switches the degraded copies off (new shows only)."""
-    return os.environ.get("CINEID_GALLERY_AUG", "1") != "0"
+    """On by default; GOLDFISHBRAIN_GALLERY_AUG=0 switches the degraded copies off (new shows only)."""
+    return os.environ.get("GOLDFISHBRAIN_GALLERY_AUG", "1") != "0"
 
 
 def degraded_embeddings(recogniser, image_paths, copies: int = COPIES, seed: int = 23) -> list[np.ndarray]:

@@ -40,7 +40,7 @@ from ingest import _show_id
 from show_jobs import JobBusy
 
 _POSTER = "https://image.tmdb.org/t/p/w342"
-_TMDB_BASE = os.environ.get("CINEID_TMDB_BASE", "https://api.themoviedb.org/3")
+_TMDB_BASE = os.environ.get("GOLDFISHBRAIN_TMDB_BASE", "https://api.themoviedb.org/3")
 
 
 @dataclass
@@ -628,7 +628,7 @@ def build_router(deps: ApiDeps) -> APIRouter:
 
     @r.get("/accuracy/summary")
     def accuracy_summary():
-        return _accuracy.summary(deps.data_dir or Path("/nonexistent-cineid"))
+        return _accuracy.summary(deps.data_dir or Path("/nonexistent-goldfish-brain"))
 
     # buddy / permissions -------------------------------------------------------
 

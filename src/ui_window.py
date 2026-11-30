@@ -1,7 +1,7 @@
-"""Shows the CineID web UI (served by the local engine) in a native window.
+"""Shows the Goldfish Brain web UI (served by the local engine) in a native window.
 
 Call open_ui() from the main thread only (menu actions already are).
-CINEID_UI=browser opens the default browser instead; any failure creating the
+GOLDFISHBRAIN_UI=browser opens the default browser instead; any failure creating the
 window also falls back to the browser, so the UI is always reachable.
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ def _open_window(url: str) -> None:
         # 1|2|4|8 = titled | closable | miniaturizable | resizable
         _win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(
             NSMakeRect(0, 0, 980, 760), 15, NSBackingStoreBuffered, False)
-        _win.setTitle_("CineID")
+        _win.setTitle_("Goldfish Brain")
         _win.setReleasedWhenClosed_(False)      # reopen the same window later
         _win.setMinSize_((420, 520))
         _web = WKWebView.alloc().initWithFrame_configuration_(
@@ -45,12 +45,12 @@ def _open_window(url: str) -> None:
 
 def open_ui(route: str = "", mode: Optional[str] = None) -> None:
     url = ui_url(route)
-    mode = mode or os.environ.get("CINEID_UI", "window")
+    mode = mode or os.environ.get("GOLDFISHBRAIN_UI", "window")
     if mode == "browser":
         webbrowser.open(url)
         return
     try:
         _open_window(url)
     except Exception as exc:                      # never leave the user with nothing
-        print(f"[CineID] window unavailable ({exc}); opening the browser instead")
+        print(f"[Goldfish Brain] window unavailable ({exc}); opening the browser instead")
         webbrowser.open(url)

@@ -29,7 +29,7 @@ __pycache__/
 .claude/settings.local.json
 
 # your personal database and viewing position (created on first run)
-data/cineid.db
+data/goldfish-brain.db
 data/config.json
 data/*.db-journal
 
@@ -54,7 +54,7 @@ mac/build/
 
 # third-party plugin copies (not part of this project)
 skills/
-CineID.app/
+Goldfish Brain.app/
 assets/mascot-original.jpg
 ONBOARDING.md
 site/.openai/

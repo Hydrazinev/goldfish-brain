@@ -361,7 +361,7 @@ def answer(client, db, *, question: str = "", image_b64: Optional[str], show_id:
     else:
         prompt = build_prompt(question, ctx)
     data = llm.ask_json(client, prompt, max_tokens=MAX_TOKENS,
-                        schema=SCHEMA, model=os.environ.get("CINEID_ASK_MODEL", MODEL), image_b64=image_b64 or None,
+                        schema=SCHEMA, model=os.environ.get("GOLDFISHBRAIN_ASK_MODEL", MODEL), image_b64=image_b64 or None,
                         media_type=media or "image/jpeg")
     text = _clip(data.get("answer"), 900)
     if not text:

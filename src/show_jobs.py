@@ -21,7 +21,7 @@ class JobBusy(RuntimeError):
 
 
 # Character notes need real knowledge of the show; Haiku left half of a new show's characters
-# empty. Notes run once per show, so the stronger model is worth it (CINEID_NOTES_MODEL overrides).
+# empty. Notes run once per show, so the stronger model is worth it (GOLDFISHBRAIN_NOTES_MODEL overrides).
 DEFAULT_NOTES_MODEL = "claude-sonnet-5-5"
 
 _FACES_SPAN_WITH_NOTES = 60      # faces fill 0-60 %, notes 60-100 %
@@ -104,7 +104,7 @@ class ShowSetupRunner:
         env.update(self._env_provider())
         if extra:
             env.update(extra)
-        env.update({"CINEID_EVENTS": "1", "TQDM_DISABLE": "1",
+        env.update({"GOLDFISHBRAIN_EVENTS": "1", "TQDM_DISABLE": "1",
                     "PYTHONUNBUFFERED": "1"})
         return env
 
@@ -219,8 +219,8 @@ class ShowSetupRunner:
                           message="Writing character notes…")
                 rc2 = self._run_proc([py, str(self._root / "src" / "populate_metadata.py"),
                                       "--show", show_id, "--all-episodes"],
-                                     extra_env={"CINEID_MODEL": os.environ.get(
-                                         "CINEID_NOTES_MODEL", DEFAULT_NOTES_MODEL)})
+                                     extra_env={"GOLDFISHBRAIN_MODEL": os.environ.get(
+                                         "GOLDFISHBRAIN_NOTES_MODEL", DEFAULT_NOTES_MODEL)})
                 if self._cancel:
                     # faces are usable; notes were cut short
                     self._set(message="Cancelled before notes finished.")

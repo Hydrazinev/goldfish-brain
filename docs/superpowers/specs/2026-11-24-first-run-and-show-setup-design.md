@@ -1,10 +1,10 @@
-# CineID — friendly first run, show setup, and everyday UX
+# Goldfish Brain — friendly first run, show setup, and everyday UX
 
 Status: draft for approval (2026-11-24)
 
 ## Intent and why
 
-CineID is a personal tool: its one user is its author. It will never be
+Goldfish Brain is a personal tool: its one user is its author. It will never be
 distributed, signed, sold or hosted. But it should feel like a finished
 product, in the spirit of Wispr Flow and Cluely: install-free feeling, calm,
 no configuration files, nothing that looks like a developer tool. The
@@ -65,9 +65,9 @@ and B keeps a clean engine/UI split so C stays possible later.
 ## Design
 
 ### 1. Shell
-- Menu bar item stays (static menu, no delegates). Items: *Open CineID*,
+- Menu bar item stays (static menu, no delegates). Items: *Open Goldfish Brain*,
   current show + episode, *Add a Show…*, *Quit*.
-- *Open CineID* shows one `NSWindow` hosting a `WKWebView` that loads
+- *Open Goldfish Brain* shows one `NSWindow` hosting a `WKWebView` that loads
   `http://127.0.0.1:8000/ui/`. Pages are static HTML/CSS/JS under
   `src/ui/`, served by FastAPI; they call JSON endpoints under `/api/*`.
 - **Milestone 0 is a spike**: confirm a `WKWebView` window opens and stays
@@ -126,11 +126,11 @@ and B keeps a clean engine/UI split so C stays possible later.
   (default on) captures just the browser window instead of the whole desktop.
 
 ### 7. Keys and data hygiene
-- Keys live in the macOS Keychain (`security` CLI, service `cineid`), with
+- Keys live in the macOS Keychain (`security` CLI, service `goldfish-brain`), with
   `.env` still honoured as a fallback for CLI scripts. Provide `.env.example`.
-- Stop tracking `data/cineid.db` and `data/config.json` in git; create them
+- Stop tracking `data/goldfish-brain.db` and `data/config.json` in git; create them
   on first run.
-- Launch: keep `./start.sh`; add a tiny `CineID.app` wrapper that runs it so
+- Launch: keep `./start.sh`; add a tiny `Goldfish Brain.app` wrapper that runs it so
   macOS permissions attach to a named app rather than Terminal (my call; the
   CLAUDE.md note "run from Terminal.app" exists because of permission
   ownership).

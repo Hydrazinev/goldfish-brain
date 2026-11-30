@@ -1,11 +1,11 @@
-name: CineID
+name: GoldfishBrain
 options:
   bundleIdPrefix: com.example
   deploymentTarget:
     macOS: "14.0"
 configFiles:
-  Debug: Config/CineID.xcconfig
-  Release: Config/CineID.xcconfig
+  Debug: Config/GoldfishBrain.xcconfig
+  Release: Config/GoldfishBrain.xcconfig
 settings:
   base:
     SWIFT_VERSION: "5.9"
@@ -16,16 +16,16 @@ settings:
     ENABLE_APP_SANDBOX: NO
     ENABLE_HARDENED_RUNTIME: NO
 targets:
-  CineID:
+  GoldfishBrain:
     type: application
     platform: macOS
-    sources: [CineID]
+    sources: [GoldfishBrain]
     settings:
       base:
         PRODUCT_NAME: Goldfish Brain
-        PRODUCT_MODULE_NAME: CineID
+        PRODUCT_MODULE_NAME: GoldfishBrain
     info:
-      path: CineID/Info.plist
+      path: GoldfishBrain/Info.plist
       properties:
         CFBundleName: Goldfish Brain
         CFBundleDisplayName: Goldfish Brain
@@ -34,11 +34,11 @@ targets:
         LSUIElement: false
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
         NSAppleEventsUsageDescription: Goldfish Brain asks Chrome which Netflix episode is playing so it can show the right characters.
-        CineIDRepoRoot: $(CINEID_REPO_ROOT)
-  CineIDTests:
+        GoldfishBrainRepoRoot: $(GOLDFISHBRAIN_REPO_ROOT)
+  GoldfishBrainTests:
     type: bundle.unit-test
     platform: macOS
-    sources: [CineIDTests]
+    sources: [GoldfishBrainTests]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(inherited).tests
@@ -46,11 +46,11 @@ targets:
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Goldfish Brain.app/Contents/MacOS/Goldfish Brain"
         BUNDLE_LOADER: "$(TEST_HOST)"
     dependencies:
-      - target: CineID
+      - target: GoldfishBrain
 schemes:
-  CineID:
+  GoldfishBrain:
     build:
       targets:
-        CineID: all
+        GoldfishBrain: all
     test:
-      targets: [CineIDTests]
+      targets: [GoldfishBrainTests]

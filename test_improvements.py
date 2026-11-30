@@ -40,7 +40,7 @@ check("pytest tests/", r.returncode == 0, last)
 print("\n[2] Database completeness — bios, first_seen, total_characters")
 from database import CharacterDB  # noqa: E402
 
-db = CharacterDB(ROOT / "data" / "cineid.db")
+db = CharacterDB(ROOT / "data" / "goldfish-brain.db")
 shows = db.get_all_shows()
 check("at least one show ingested", len(shows) > 0, f"{len(shows)} shows")
 for s in shows:

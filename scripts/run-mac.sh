@@ -25,7 +25,7 @@ fi
 mkdir -p "$DERIVED"
 cd "$MAC"
 xcodegen >/dev/null
-xcodebuild build -scheme CineID -destination 'platform=macOS' -derivedDataPath "$DERIVED" \
+xcodebuild build -scheme GoldfishBrain -destination 'platform=macOS' -derivedDataPath "$DERIVED" \
   ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} > "$DERIVED/build.log" 2>&1 \
   || { tail -20 "$DERIVED/build.log" >&2; fail "build failed (full log: mac/DerivedData/build.log)"; }
 

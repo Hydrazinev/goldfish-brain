@@ -162,7 +162,7 @@ def _load_config() -> dict:
 def _load_available_shows() -> list[dict]:
     """Return all fully-ingested shows from the database."""
     import sqlite3
-    db_path = _ROOT / "data" / "cineid.db"
+    db_path = _ROOT / "data" / "goldfish-brain.db"
     if not db_path.exists():
         return []
     try:
@@ -285,7 +285,7 @@ def _tmdb_find_season(show_id: str, episode_num: int, episode_title: str,
         return None
 
     # Look up TMDB ID from database
-    db_path = _ROOT / "data" / "cineid.db"
+    db_path = _ROOT / "data" / "goldfish-brain.db"
     if not db_path.exists():
         return None
     try:
@@ -315,7 +315,7 @@ def _tmdb_find_season(show_id: str, episode_num: int, episode_title: str,
         try:
             url = (f"https://api.themoviedb.org/3/tv/{tmdb_id}/season/{season_num}"
                    f"?api_key={api_key}")
-            req = urllib.request.Request(url, headers={"User-Agent": "CineID/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "GoldfishBrain/1.0"})
             with urllib.request.urlopen(req, timeout=3) as resp:
                 data = json.loads(resp.read())
             consecutive_404 = 0
@@ -1735,7 +1735,7 @@ class SetupWindow(NSObject):
             q   = urllib.parse.urlencode({"api_key": key, "query": name, "language": "en-US"})
             req = urllib.request.Request(
                 f"https://api.themoviedb.org/3/search/tv?{q}",
-                headers={"User-Agent": "CineID/1.0"},
+                headers={"User-Agent": "GoldfishBrain/1.0"},
             )
             with urllib.request.urlopen(req, timeout=8) as r:
                 data = json.loads(r.read())
@@ -1807,7 +1807,7 @@ class SetupWindow(NSObject):
             else:
                 # Fetch the show_id that ingest actually stored
                 try:
-                    with sqlite3.connect(str(_ROOT / "data" / "cineid.db")) as conn:
+                    with sqlite3.connect(str(_ROOT / "data" / "goldfish-brain.db")) as conn:
                         row = conn.execute(
                             "SELECT show_id FROM shows WHERE tmdb_id = ?", (tmdb_id,)
                         ).fetchone()
@@ -2000,7 +2000,7 @@ class _Delegate(NSObject):
         ensure_buddy_defaults(_CONFIG_PATH)
         self._buddy_listener = BuddyListener(
             config_path=_CONFIG_PATH,
-            db_path=_ROOT / "data" / "cineid.db",
+            db_path=_ROOT / "data" / "goldfish-brain.db",
             on_message=self._on_buddy_message,
         )
         self._buddy_listener.start()

@@ -114,14 +114,14 @@ def test_margin_with_one_to_one_assignment(monkeypatch):
 
 def test_margin_env_override_is_read(monkeypatch):
     import importlib
-    monkeypatch.setenv("CINEID_MIN_MARGIN", "0.07")
+    monkeypatch.setenv("GOLDFISHBRAIN_MIN_MARGIN", "0.07")
     mod = importlib.reload(server)
     try:
         assert mod._MIN_MARGIN == 0.07
-        monkeypatch.setenv("CINEID_MIN_MARGIN", "junk")
+        monkeypatch.setenv("GOLDFISHBRAIN_MIN_MARGIN", "junk")
         assert importlib.reload(server)._MIN_MARGIN == 0.0
     finally:
-        monkeypatch.delenv("CINEID_MIN_MARGIN", raising=False)
+        monkeypatch.delenv("GOLDFISHBRAIN_MIN_MARGIN", raising=False)
         importlib.reload(server)
 
 

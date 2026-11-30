@@ -320,9 +320,9 @@ def _generate_buddy_message(config_path: Path, db_path: Path) -> Optional[str]:
     try:
         import llm
         client = llm.make_client(api_key)
-        # Sonnet reads a scene far better than Haiku; override with CINEID_BUDDY_MODEL.
+        # Sonnet reads a scene far better than Haiku; override with GOLDFISHBRAIN_BUDDY_MODEL.
         reply = llm.ask(client, prompt, max_tokens=400, image_b64=b64,
-                        model=os.environ.get("CINEID_BUDDY_MODEL", "claude-sonnet-5-5"))
+                        model=os.environ.get("GOLDFISHBRAIN_BUDDY_MODEL", "claude-sonnet-5-5"))
         _recent_reactions.append(reply)
         del _recent_reactions[:-5]
         return reply

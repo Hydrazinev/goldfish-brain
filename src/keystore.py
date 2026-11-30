@@ -1,6 +1,6 @@
 """API key storage: macOS Keychain first, then environment, then .env.
 
-Keys are stored with the `security` CLI under service "cineid". They are never
+Keys are stored with the `security` CLI under service "goldfish-brain". They are never
 logged and never returned by any API endpoint.
 """
 from __future__ import annotations
@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import config_store
 
 KEYS = ("TMDB_API_KEY", "ANTHROPIC_API_KEY")
-_SERVICE = "cineid"
+_SERVICE = "goldfish-brain"
 
 
 def clean_key(raw: str) -> str:

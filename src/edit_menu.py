@@ -1,6 +1,6 @@
 """A standard Edit menu for the app's main menu.
 
-CineID runs as a menu-bar (accessory) app, which has no main menu. macOS routes
+Goldfish Brain runs as a menu-bar (accessory) app, which has no main menu. macOS routes
 Cmd+V / Cmd+C / Cmd+X / Cmd+A / Cmd+Z to text fields THROUGH that menu, so
 without it you cannot paste into the web UI's key fields.
 """

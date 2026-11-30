@@ -33,7 +33,7 @@ from static_files import NoCacheStaticFiles
 
 _ROOT = Path(__file__).parent.parent
 _DATA_DIR = _ROOT / "data"
-_DB_PATH = _DATA_DIR / "cineid.db"
+_DB_PATH = _DATA_DIR / "goldfish-brain.db"
 _ENV_PATH = _ROOT / ".env"
 _CONFIG_PATH = _DATA_DIR / "config.json"
 _UI_DIR = Path(__file__).parent / "ui"
@@ -41,11 +41,11 @@ _MODEL_NAME = "buffalo_l"
 _SIMILARITY_THRESHOLD = 0.5
 # Real Netflix frames score lower than clean photos: a face between this and the threshold is shown as a
 # clearly hedged "possible match" (name and actor only, no story). Set to 0 (or >= threshold) to turn it off.
-_POSSIBLE_MIN = float(os.environ.get("CINEID_POSSIBLE_MIN", "0.40"))
+_POSSIBLE_MIN = float(os.environ.get("GOLDFISHBRAIN_POSSIBLE_MIN", "0.40"))
 # A face is matched only if its best score is at least this far above the runner-up
 # (else it is "not sure", never a coin-flip name). Measured, see docs/ACCURACY.md.
 try:
-    _MIN_MARGIN = float(os.environ.get("CINEID_MIN_MARGIN", "0.0"))
+    _MIN_MARGIN = float(os.environ.get("GOLDFISHBRAIN_MIN_MARGIN", "0.0"))
 except ValueError:
     _MIN_MARGIN = 0.0
 _MIN_DET_SCORE = 0.5      # ignore very low-quality detections (blurry/partial faces)

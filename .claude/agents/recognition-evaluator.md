@@ -1,6 +1,6 @@
 ---
 name: recognition-evaluator
-description: Measures CineID's face-recognition accuracy and recommends thresholds. Use after changing the recogniser, thresholds, galleries or ingest, and in Stage 3 once the owner's "that's wrong" feedback has produced labeled real frames (data/feedback/).
+description: Measures Goldfish Brain's face-recognition accuracy and recommends thresholds. Use after changing the recogniser, thresholds, galleries or ingest, and in Stage 3 once the owner's "that's wrong" feedback has produced labeled real frames (data/feedback/).
 tools: Read, Bash, Glob, Grep
 model: sonnet
 ---

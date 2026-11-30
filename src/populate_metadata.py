@@ -32,11 +32,11 @@ from database import CharacterDB
 from job_events import emit
 
 _ROOT    = Path(__file__).parent.parent
-_DB_PATH = _ROOT / "data" / "cineid.db"
+_DB_PATH = _ROOT / "data" / "goldfish-brain.db"
 _CONFIG  = _ROOT / "data" / "config.json"
 
-# When launched by the app (CINEID_EVENTS=1) the keys it passes in win over .env
-load_dotenv(_ROOT / ".env", override=not os.environ.get("CINEID_EVENTS"))
+# When launched by the app (GOLDFISHBRAIN_EVENTS=1) the keys it passes in win over .env
+load_dotenv(_ROOT / ".env", override=not os.environ.get("GOLDFISHBRAIN_EVENTS"))
 
 
 def _load_config() -> dict:
@@ -284,7 +284,7 @@ def main():
 
     api_key = os.environ.get("ANTHROPIC_API_KEY")
     if not api_key:
-        print("Error: ANTHROPIC_API_KEY not set (add it in CineID → Settings, or .env)")
+        print("Error: ANTHROPIC_API_KEY not set (add it in Goldfish Brain → Settings, or .env)")
         sys.exit(1)
 
     client = llm.make_client(api_key)

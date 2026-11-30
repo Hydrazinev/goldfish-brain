@@ -49,7 +49,7 @@ fi
 OUT="$ROOT/mac/DerivedData-install"
 mkdir -p "$OUT"
 pkill -x "$APP_NAME" 2>/dev/null && sleep 2 || true
-xcodebuild build -scheme CineID -configuration Release -destination 'platform=macOS' \
+xcodebuild build -scheme GoldfishBrain -configuration Release -destination 'platform=macOS' \
   -derivedDataPath "$OUT" ${SIGN[@]+"${SIGN[@]}"} > "$OUT/build.log" 2>&1 \
   || { tail -25 "$OUT/build.log" >&2; fail "The build failed. The full log is at mac/DerivedData-install/build.log"; }
 BUILT="$OUT/Build/Products/Release/$APP_NAME.app"

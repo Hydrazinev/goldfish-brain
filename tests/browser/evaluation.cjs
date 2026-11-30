@@ -1,4 +1,4 @@
-/* Run with PLAYWRIGHT_MODULE=/path/to/playwright and optional CINEID_BROWSER_EXECUTABLE. */
+/* Run with PLAYWRIGHT_MODULE=/path/to/playwright and optional GOLDFISHBRAIN_BROWSER_EXECUTABLE. */
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {spawn,execFileSync}=require('node:child_process');
 const assert=require('node:assert/strict');
@@ -9,7 +9,7 @@ if(running.split('\n').some(line=>/\/Google Chrome\.app\/Contents\/MacOS\/Google
   throw Error('Close regular Google Chrome before running this browser test. No browser was launched.');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 (async()=>{
- const port=Number(process.env.CINEID_TEST_PORT||8767),origin=`http://127.0.0.1:${port}`;
+ const port=Number(process.env.GOLDFISHBRAIN_TEST_PORT||8767),origin=`http://127.0.0.1:${port}`;
  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'goldfish-eval-browser-profile-'));
  const server=spawn(path.join(root,'venv/bin/python'),[path.join(__dirname,'evaluation_server.py'),String(port)],{cwd:root,env:{...process.env,NO_ALBUMENTATIONS_UPDATE:'1'},stdio:['ignore','pipe','pipe']});
  let context;
@@ -17,7 +17,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   let ready=false;
   for(let i=0;i<300;i++){try{if((await fetch(origin+'/api/eval/status')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
   assert.ok(ready,'Fixture server did not start');
-  context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:process.env.CINEID_BROWSER_EXECUTABLE||undefined,viewport:{width:1280,height:1000}});
+  context=await chromium.launchPersistentContext(profile,{headless:true,executablePath:process.env.GOLDFISHBRAIN_BROWSER_EXECUTABLE||undefined,viewport:{width:1280,height:1000}});
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await page.goto(origin+'/ui/#/settings');

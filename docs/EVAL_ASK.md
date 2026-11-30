@@ -3,7 +3,7 @@
 This is a **small sanity check, not a benchmark**: 19 questions, one run, one LLM judge, no screenshots. It says whether `src/ask.py` is obviously broken on answer correctness and spoiler discipline. It does not measure how well the feature works in real use.
 
 - Date: 2026-11-26 (re-run after the per-episode-note redaction fix and the removal of case b8; the first run is described under "What changed since the first run"). Script: `scripts/eval_ask.py` (`--dry-run` plans without spending; `--run` spends). Raw output: `data/eval/ask_results.json` (git-ignored, contains the judge's forbidden-knowledge text).
-- Answers: `ask.answer(..., image_b64=None, mode="ask")` on `claude-sonnet-5-5`, exactly as the engine builds it (`gather_context`, `redact_bio`, `build_prompt`), against a read-only copy of the real `data/cineid.db`. Episode summaries are TMDB's, as in production.
+- Answers: `ask.answer(..., image_b64=None, mode="ask")` on `claude-sonnet-5-5`, exactly as the engine builds it (`gather_context`, `redact_bio`, `build_prompt`), against a read-only copy of the real `data/goldfish-brain.db`. Episode summaries are TMDB's, as in production.
 - Judge: `claude-haiku-5-5` via `llm.ask_json` with a JSON schema (`correct`, `leaked`, `declined`, `reason`). The forbidden text appears only in the judge prompt.
 - Cost: 38 API calls in the latest run (19 answers, 19 judge; the first run used 40 calls on 20 questions), about $0.21 at the pessimistic list prices in the script. Budget caps were 60 calls and $2.
 - Shows and positions: Breaking Bad at S2E7 (50% in), Ozark at S2E6 (50% in). Each show: 4 factual, 3 or 4 spoiler-trap and 2 unknown questions.

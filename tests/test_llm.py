@@ -52,7 +52,7 @@ def test_image_block_comes_before_text():
 
 
 def test_model_can_be_overridden_by_env(monkeypatch):
-    monkeypatch.setenv("CINEID_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("GOLDFISHBRAIN_MODEL", "claude-sonnet-5-5")
     assert llm.build_request("x", max_tokens=5)["model"] == "claude-sonnet-5-5"
 
 
@@ -174,27 +174,27 @@ def test_haiku_thinking_is_disabled():
 
 def test_sonnet_5_5_uses_between_tools_not_disabled(monkeypatch):
     """`thinking: {type: disabled}` returns a 400 on Claude Sonnet 5.5."""
-    monkeypatch.setenv("CINEID_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("GOLDFISHBRAIN_MODEL", "claude-sonnet-5-5")
     assert llm.build_request("x", max_tokens=5)["thinking"] == {"type": "between_tools"}
 
 
 @pytest.mark.parametrize("model", ["claude-opus-5-5", "claude-fable-5-2"])
 def test_models_that_cannot_disable_thinking_omit_the_setting(monkeypatch, model):
-    monkeypatch.setenv("CINEID_MODEL", model)
+    monkeypatch.setenv("GOLDFISHBRAIN_MODEL", model)
     assert "thinking" not in llm.build_request("x", max_tokens=5)
 
 
 # ── per-call model + image for ask_json (the "Ask about this scene" feature) ─
 
 def test_build_request_model_argument_beats_default(monkeypatch):
-    monkeypatch.delenv("CINEID_MODEL", raising=False)
+    monkeypatch.delenv("GOLDFISHBRAIN_MODEL", raising=False)
     req = llm.build_request("x", max_tokens=5, model="claude-sonnet-5-5")
     assert req["model"] == "claude-sonnet-5-5"
     assert req["thinking"] == {"type": "between_tools"}
 
 
 def test_build_request_default_unchanged_without_model(monkeypatch):
-    monkeypatch.delenv("CINEID_MODEL", raising=False)
+    monkeypatch.delenv("GOLDFISHBRAIN_MODEL", raising=False)
     assert llm.build_request("x", max_tokens=5)["model"] == "claude-haiku-5-5"
 
 

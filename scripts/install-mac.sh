@@ -9,7 +9,7 @@ command -v xcodegen >/dev/null || { echo "xcodegen not installed (brew install x
 pkill -TERM -f "/Applications/Goldfish Brain.app/Contents/MacOS/Goldfish Brain" 2>/dev/null && sleep 2 || true
 xcodegen >/dev/null
 OUT="$ROOT/mac/DerivedData-install"
-xcodebuild build -scheme CineID -configuration Release -destination 'platform=macOS' \
+xcodebuild build -scheme GoldfishBrain -configuration Release -destination 'platform=macOS' \
   -derivedDataPath "$OUT" -allowProvisioningUpdates 2>&1 | grep -E "error:|BUILD (SUCCEEDED|FAILED)"
 APP="$OUT/Build/Products/Release/Goldfish Brain.app"
 [ -d "$APP" ] || { echo "Build did not produce Goldfish Brain.app"; exit 1; }

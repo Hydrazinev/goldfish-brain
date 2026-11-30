@@ -66,9 +66,9 @@ def test_gallery_mean_includes_the_degraded_copies(tmp_path):
 
 def test_switch_off_and_failures_fall_back_to_the_plain_gallery(tmp_path, monkeypatch):
     paths = _write(tmp_path)
-    monkeypatch.setenv("CINEID_GALLERY_AUG", "0")
+    monkeypatch.setenv("GOLDFISHBRAIN_GALLERY_AUG", "0")
     assert np.allclose(gallery_aug.build_gallery(FakeRecogniser(), paths)[0], E(0))
-    monkeypatch.delenv("CINEID_GALLERY_AUG")
+    monkeypatch.delenv("GOLDFISHBRAIN_GALLERY_AUG")
 
     class Broken(FakeRecogniser):
         def photo_embeddings(self, paths):

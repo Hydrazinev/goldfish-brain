@@ -867,7 +867,7 @@ In `_populate_menu`, find the line that adds the separator before Quit:
 ```python
         menu.addItem_(NSMenuItem.separatorItem())
         quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Quit CineID", "terminate:", "")
+            "Quit Goldfish Brain", "terminate:", "")
 ```
 
 Insert the buddy settings item **before** that separator:
@@ -879,7 +879,7 @@ Insert the buddy settings item **before** that separator:
         menu.addItem_(buddy_item)
         menu.addItem_(NSMenuItem.separatorItem())
         quit_item = NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
-            "Quit CineID", "terminate:", "")
+            "Quit Goldfish Brain", "terminate:", "")
 ```
 
 - [ ] **Step 2: Add instances and start BuddyListener in `applicationDidFinishLaunching_`**
@@ -905,7 +905,7 @@ Replace with:
         from buddy import BuddyListener
         self._buddy_listener = BuddyListener(
             config_path=_CONFIG_PATH,
-            db_path=_ROOT / "data" / "cineid.db",
+            db_path=_ROOT / "data" / "goldfish-brain.db",
             on_message=self._on_buddy_message,
         )
         self._buddy_listener.start()
@@ -1092,7 +1092,7 @@ venv/bin/python - <<'EOF'
 import sys; sys.path.insert(0, 'src')
 from pathlib import Path
 from buddy import _generate_buddy_message
-msg = _generate_buddy_message(Path("data/config.json"), Path("data/cineid.db"))
+msg = _generate_buddy_message(Path("data/config.json"), Path("data/goldfish-brain.db"))
 print("Response:", msg)
 EOF
 ```
@@ -1124,7 +1124,7 @@ By default it reads from your microphone. To make it respond to the show audio i
 3. Create a **Multi-Output Device** in Audio MIDI Setup that includes both BlackHole and your speakers/headphones so you still hear audio
 4. Set that Multi-Output Device as your system output
 
-Once configured, CineID will automatically detect silence in the show audio.
+Once configured, Goldfish Brain will automatically detect silence in the show audio.
 ```
 
 - [ ] **Step 8: Commit**

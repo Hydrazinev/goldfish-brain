@@ -62,7 +62,7 @@ def _tmdb_search(name: str, api_key: str) -> list[dict]:
     q = urllib.parse.urlencode({"api_key": api_key, "query": name, "language": "en-US"})
     url = f"https://api.themoviedb.org/3/search/tv?{q}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "CineID/1.0"})
+        req = urllib.request.Request(url, headers={"User-Agent": "GoldfishBrain/1.0"})
         with urllib.request.urlopen(req, timeout=8) as r:
             data = json.loads(r.read())
         return data.get("results", [])[:5]
@@ -117,7 +117,7 @@ def _slug(name: str) -> str:
 def _report_completeness(show_id: str) -> None:
     """Print a data-completeness summary for a show; warn loudly on gaps."""
     import sqlite3
-    db_path = _ROOT / "data" / "cineid.db"
+    db_path = _ROOT / "data" / "goldfish-brain.db"
     with sqlite3.connect(str(db_path)) as conn:
         total = conn.execute(
             "SELECT COUNT(*) FROM characters WHERE show_id=?", (show_id,)).fetchone()[0]
@@ -168,7 +168,7 @@ def _report_completeness(show_id: str) -> None:
 # ── main ─────────────────────────────────────────────────────────────────────
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="One-command setup for a new CineID show.")
+    parser = argparse.ArgumentParser(description="One-command setup for a new Goldfish Brain show.")
     parser.add_argument("show_name", nargs="?", help="Show name to search for (optional; prompts if omitted)")
     parser.add_argument("--no-populate", action="store_true", help="Skip the populate_metadata step")
     args = parser.parse_args()
@@ -243,7 +243,7 @@ def main() -> None:
 
     print(f"\n{'═'*60}")
     print(f"[setup] ✅  {show_name!r} is ready!")
-    print(f"[setup]    Launch CineID and start watching.")
+    print(f"[setup]    Launch Goldfish Brain and start watching.")
     print(f"{'═'*60}\n")
 
 

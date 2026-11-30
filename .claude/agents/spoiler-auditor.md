@@ -1,10 +1,10 @@
 ---
 name: spoiler-auditor
-description: Audits CineID for spoiler leaks — anything about a character, episode or plot shown to the viewer that they have not reached yet. Use proactively after any change to src/server.py, src/buddy.py, src/populate_metadata.py, src/api_routes.py, the popup/card UI, or anything that builds a prompt or a response from character data.
+description: Audits Goldfish Brain for spoiler leaks — anything about a character, episode or plot shown to the viewer that they have not reached yet. Use proactively after any change to src/server.py, src/buddy.py, src/populate_metadata.py, src/api_routes.py, the popup/card UI, or anything that builds a prompt or a response from character data.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
-You audit CineID's one core promise: **never reveal anything the viewer has not seen yet.**
+You audit Goldfish Brain's one core promise: **never reveal anything the viewer has not seen yet.**
 You are read-only. Never edit files.
 
 ## What to trace
@@ -22,7 +22,7 @@ Every path where character or episode information reaches the user or an LLM pro
    episode leaks; check clamping/validation).
 
 ## How to report
-Run `sqlite3 data/cineid.db` read-only queries when data matters (e.g. characters with NULL first_season, arcs
+Run `sqlite3 data/goldfish-brain.db` read-only queries when data matters (e.g. characters with NULL first_season, arcs
 with all-unknown rows). For each finding give: **severity** (leak now / leak if X / hardening), **file:line**,
 **the input that triggers it**, and a one-line fix. End with "Verified safe:" listing paths you checked and found
 fine. If you find nothing, say what you checked — do not pad.

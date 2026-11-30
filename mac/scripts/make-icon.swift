@@ -1,5 +1,5 @@
-// Generates CineID/Assets.xcassets/AppIcon.appiconset (all macOS sizes + Contents.json).
-// Usage: swift mac/scripts/make-icon.swift [output-dir]   (default: mac/CineID/Assets.xcassets/AppIcon.appiconset)
+// Generates GoldfishBrain/Assets.xcassets/AppIcon.appiconset (all macOS sizes + Contents.json).
+// Usage: swift mac/scripts/make-icon.swift [output-dir]   (default: mac/GoldfishBrain/Assets.xcassets/AppIcon.appiconset)
 // Venus-style: art-coloured gradient, soft spotlight, one round "record" photo-disc with a match ring.
 import Foundation
 import CoreGraphics
@@ -119,7 +119,7 @@ let scriptDir = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathC
 let out = CommandLine.arguments.count > 1
     ? URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
     : URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-        .appendingPathComponent("mac/CineID/Assets.xcassets/AppIcon.appiconset", isDirectory: true)
+        .appendingPathComponent("mac/GoldfishBrain/Assets.xcassets/AppIcon.appiconset", isDirectory: true)
 _ = scriptDir
 try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 

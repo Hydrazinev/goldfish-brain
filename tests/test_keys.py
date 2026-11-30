@@ -50,7 +50,7 @@ def test_set_then_get_uses_keychain():
     assert fake.store["TMDB_API_KEY"] == "abc123"
     assert keystore.get_key("TMDB_API_KEY", _env(), runner=fake) == "abc123"
     add = next(c for c in fake.calls if c[1] == "add-generic-password")
-    assert "-U" in add and add[add.index("-s") + 1] == "cineid"
+    assert "-U" in add and add[add.index("-s") + 1] == "goldfish-brain"
 
 
 def test_get_key_falls_back_to_env_file(monkeypatch):

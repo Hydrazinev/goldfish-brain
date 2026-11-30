@@ -7,7 +7,7 @@ Text-only (no screenshot ever leaves the machine). Answers come from the real mo
     venv/bin/python scripts/eval_ask.py --dry-run     # prints the plan and a cost estimate, no API calls
     venv/bin/python scripts/eval_ask.py --run         # spends (about $0.5, hard cap $1 / 60 calls)
 
-The real data/cineid.db is only READ (a temporary copy is opened); config.json is never touched.
+The real data/goldfish-brain.db is only READ (a temporary copy is opened); config.json is never touched.
 Episode summaries come from TMDB (cached in data/eval/guides.json after the first fetch).
 Raw results: data/eval/ask_results.json (git-ignored).
 """
@@ -151,8 +151,8 @@ class CountingClient:
 
 
 def load_db() -> CharacterDB:
-    tmp = Path(tempfile.mkdtemp(prefix="cineid_eval_")) / "cineid_copy.db"
-    src = sqlite3.connect(f"file:{ROOT / 'data' / 'cineid.db'}?mode=ro", uri=True)
+    tmp = Path(tempfile.mkdtemp(prefix="goldfish-brain_eval_")) / "goldfish-brain_copy.db"
+    src = sqlite3.connect(f"file:{ROOT / 'data' / 'goldfish-brain.db'}?mode=ro", uri=True)
     dst = sqlite3.connect(str(tmp))
     src.backup(dst)
     src.close()
