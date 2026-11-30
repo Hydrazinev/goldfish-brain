@@ -4,7 +4,7 @@
 
 **Forgot who that character is? Press a key.** A Mac app that recognises the TV character on your screen and tells you who they are, who plays them and where they stand in the story, **only up to the episode you have reached**.
 
-Website (interactive demo, no install needed): https://hydrazinev.github.io/goldfish-brain/
+Website (interactive demo, no install needed): https://goldfish-brain.vercel.app (mirror: https://hydrazinev.github.io/goldfish-brain/)
 
 > Built with AI assistance (Claude Code) under my direction. The design decisions below are mine to explain; the code was written with help, reviewed, and covered by tests.
 
