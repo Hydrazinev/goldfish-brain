@@ -2,11 +2,9 @@
 
     venv/bin/python scripts/check_claude.py
 
-Sends two tiny requests with the same settings Watch Buddy and the character-
-notes generator use (Claude Haiku 5.5): one text-only, one with a screenshot.
+Sends one tiny text-only request. Never reads or uploads a screenshot.
 Costs a fraction of a cent.
 """
-import base64
 import sys
 from pathlib import Path
 
@@ -33,19 +31,7 @@ def main() -> int:
         print(f"✗ Text request failed: {exc}")
         return 1
 
-    shot = ROOT / "data" / "last_capture.jpg"
-    if shot.exists():
-        b64 = base64.standard_b64encode(shot.read_bytes()).decode()
-        try:
-            text = llm.ask(client, "Describe this image in six words.",
-                           max_tokens=60, image_b64=b64)
-            print(f"✓ Screenshot request works → {text!r}")
-        except llm.LLMError as exc:
-            print(f"✗ Screenshot request failed: {exc}")
-            return 1
-    else:
-        print("– Skipped the screenshot test (press ⌘⇧X once to create data/last_capture.jpg).")
-    print("All good — Watch Buddy and character notes will work.")
+    print('Text connection works. No screenshots were read or uploaded; vision was not tested.')
     return 0
 
 

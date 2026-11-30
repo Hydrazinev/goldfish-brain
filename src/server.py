@@ -11,7 +11,6 @@ import cv2
 import numpy as np
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 # Ensure src/ sibling modules are importable however the server is invoked
@@ -27,6 +26,7 @@ import actor_credits
 import api_routes
 import key_check
 import keystore
+import privacy
 from show_jobs import ShowSetupRunner
 from fastapi.responses import RedirectResponse
 from static_files import NoCacheStaticFiles
@@ -36,6 +36,7 @@ _DATA_DIR = _ROOT / "data"
 _DB_PATH = _DATA_DIR / "goldfish-brain.db"
 _ENV_PATH = _ROOT / ".env"
 _CONFIG_PATH = _DATA_DIR / "config.json"
+_CAPTURE_LOG_DIR = Path.home() / 'Library/Logs/GoldfishBrain'
 _UI_DIR = Path(__file__).parent / "ui"
 _MODEL_NAME = "buffalo_l"
 _SIMILARITY_THRESHOLD = 0.5
@@ -132,20 +133,6 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Goldfish Brain", lifespan=lifespan)
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[
-        "http://localhost",
-        "http://localhost:3000",
-        "http://localhost:8080",
-        "http://127.0.0.1",
-        "http://127.0.0.1:3000",
-    ],
-    allow_origin_regex=r"chrome-extension://.*",
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
 
 # ------------------------------------------------------------------
 # Web UI + /api (first run, keys, add-a-show, library, settings)
@@ -178,6 +165,7 @@ api_routes.install(app, api_routes.ApiDeps(
     runner=_runner, tmdb_get=api_routes.default_tmdb_get,
     permissions=api_routes.cached(api_routes.default_permissions, ttl=10),
     data_dir=_DATA_DIR, eval_data_dir=lambda: _DATA_DIR,
+    capture_log_dir=_CAPTURE_LOG_DIR,
 ))
 
 if _UI_DIR.exists():
@@ -203,8 +191,7 @@ def _decode_image(b64: str) -> np.ndarray:
 
 
 def _save_last_capture(b64: str, image: np.ndarray, data_dir: Optional[Path] = None) -> None:
-    """Keep the most recent /identify frame at data/last_capture.jpg (local only, overwritten each time)
-    so a feedback report attaches the frame that was actually identified. Never raises."""
+    """Retain a local feedback frame only after explicit debug-retention opt-in. Never raises."""
     try:
         raw = base64.b64decode(b64)
         if raw[:2] != b"\xff\xd8":                       # not a JPEG (e.g. PNG): re-encode
@@ -213,10 +200,7 @@ def _save_last_capture(b64: str, image: np.ndarray, data_dir: Optional[Path] = N
                 return
             raw = buf.tobytes()
         folder = Path(data_dir) if data_dir else _DATA_DIR
-        folder.mkdir(parents=True, exist_ok=True)
-        tmp = folder / "last_capture.jpg.tmp"
-        tmp.write_bytes(raw)
-        tmp.replace(folder / "last_capture.jpg")
+        privacy.save_capture(folder, _CONFIG_PATH, raw)
     except Exception:
         pass
 

@@ -3,7 +3,7 @@ import WebKit
 
 /// The engine's web UI (library, add a show, settings) in a plain window.
 @MainActor
-final class WebUIWindow: NSObject, WKNavigationDelegate {
+final class WebUIWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
     nonisolated static let base = "http://127.0.0.1:8000/ui/"
 
     nonisolated static func url(route: String) -> URL {
@@ -38,10 +38,26 @@ final class WebUIWindow: NSObject, WKNavigationDelegate {
         win.title = "Goldfish Brain"
         win.contentView = web
         win.isReleasedWhenClosed = false
+        win.delegate = self
         win.center()
         webView = web
         window = win
         show(win)
+    }
+
+    /// The red button only hides the window; the shortcuts keep listening. Make that explicit and let the user quit.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = "Close the window, or quit Goldfish Brain?"
+        alert.informativeText = "If it keeps running, ⌘⇧X, ⌘⇧E and ⌘⇧R still work while you watch. Quitting stops everything, including the shortcuts."
+        alert.addButton(withTitle: "Keep running")
+        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: "Cancel")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: return true
+        case .alertSecondButtonReturn: NSApp.terminate(nil); return false
+        default: return false
+        }
     }
 
     private func show(_ window: NSWindow) {

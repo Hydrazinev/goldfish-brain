@@ -12,6 +12,7 @@ from typing import Callable, Optional
 
 sys.path.insert(0, str(Path(__file__).parent))
 import job_events
+import privacy
 from database import CharacterDB
 from ingest import _show_id
 
@@ -44,6 +45,7 @@ class ShowSetupRunner:
         self._cancel = False
         self._thread: Optional[threading.Thread] = None
         self._with_notes = False
+        self._secrets = set()
         self._facts: dict = {}
 
     # ── public API ──────────────────────────────────────────────────────────
@@ -102,6 +104,7 @@ class ShowSetupRunner:
     def _env(self, extra: Optional[dict] = None) -> dict:
         env = dict(os.environ)
         env.update(self._env_provider())
+        self._secrets.update(env.get(name, '') for name in ('TMDB_API_KEY', 'ANTHROPIC_API_KEY'))
         if extra:
             env.update(extra)
         env.update({"GOLDFISHBRAIN_EVENTS": "1", "TQDM_DISABLE": "1",
@@ -113,6 +116,7 @@ class ShowSetupRunner:
             self._job.update(kw)
 
     def _detail(self, line: str) -> None:
+        line = privacy.redact(line, self._secrets)
         with self._lock:
             d = self._job["details"]
             d.append(line)

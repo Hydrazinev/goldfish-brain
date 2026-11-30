@@ -35,6 +35,7 @@ import feedback as _feedback
 import llm as _llm
 import relationships as _relationships
 import spoiler as _spoiler
+import privacy as _privacy
 from episode_lookup import find_season
 from ingest import _show_id
 from show_jobs import JobBusy
@@ -58,6 +59,7 @@ class ApiDeps:
     eval_data_dir: Optional[Callable] = None  # live engine data root (redirected by tests)
     make_llm: Optional[Callable[[str], object]] = None     # api_key -> Claude client (tests inject)
     episode_guide: Optional[Callable[[int, str], list]] = None   # (tmdb_id, key) -> episodes
+    capture_log_dir: Optional[Path] = None
 
 
 # ── default real-world helpers ──────────────────────────────────────────────
@@ -238,6 +240,8 @@ def build_router(deps: ApiDeps) -> APIRouter:
     r = APIRouter(prefix="/api")
 
     def key(name: str) -> str:
+        if name in config_store.read_config(deps.config_path).get('disabled_keys', []):
+            return ''
         return deps.keystore.get_key(name, deps.env_path)
 
     @r.get("/state")
@@ -291,14 +295,27 @@ def build_router(deps: ApiDeps) -> APIRouter:
         ok, message = check(value)
         if not ok:
             return _err(message)
-        deps.keystore.set_key(body.name, value)
+        try:
+            deps.keystore.set_key(body.name, value)
+            config_store.update_config(deps.config_path, lambda cfg: cfg.update(
+                disabled_keys=[n for n in cfg.get('disabled_keys', []) if n != body.name]))
+        except (RuntimeError, OSError, config_store.ConfigUnreadable):
+            return _err('Could not safely save that key. Check your Keychain and settings.', 409)
         return {"ok": True, "message": message}
 
     @r.delete("/keys/{name}")
     def delete_key(name: str):
         if name not in deps.keystore.KEYS:
             return _err("That isn't a key Goldfish Brain uses.")
-        deps.keystore.delete_key(name)
+        try:
+            config_store.update_config(deps.config_path, lambda cfg: cfg.update(
+                disabled_keys=sorted(set(cfg.get('disabled_keys', [])) | {name})))
+            deps.keystore.delete_key(name)
+            os.environ.pop(name, None)
+            if deps.runner is not None:
+                deps.runner.cancel()
+        except (RuntimeError, OSError, config_store.ConfigUnreadable):
+            return _err('Could not fully remove that key. Check your Keychain and settings.', 409)
         return {"ok": True}
 
     # search / setup ------------------------------------------------------------
@@ -616,7 +633,8 @@ def build_router(deps: ApiDeps) -> APIRouter:
         try:
             _feedback.record(deps.data_dir, show_id=body.show_id.strip(), kind=body.kind,
                              season=body.season, episode=body.episode,
-                             character_id=body.character_id, note=body.note)
+                             character_id=body.character_id, note=body.note,
+                             save_image=config_store.read_config(deps.config_path).get('save_debug_captures') is True)
         except OSError:
             return _api_err("Couldn't save that feedback.", 500)
         return {"ok": True}
@@ -629,6 +647,30 @@ def build_router(deps: ApiDeps) -> APIRouter:
     @r.get("/accuracy/summary")
     def accuracy_summary():
         return _accuracy.summary(deps.data_dir or Path("/nonexistent-goldfish-brain"))
+
+    # Screenshot retention is separate from the opt-in evaluation corpus.
+    @r.get('/privacy')
+    def privacy_settings():
+        return {'save_debug_captures': config_store.read_config(deps.config_path).get('save_debug_captures') is True}
+
+    @r.post('/privacy')
+    def update_privacy(body: dict):
+        if type(body.get('save_debug_captures')) is not bool:
+            return _err('Choose whether to retain diagnostic screenshots.')
+        try:
+            with _privacy.LOCK:
+                config_store.update_config(deps.config_path, {'save_debug_captures': body['save_debug_captures']})
+                if not body['save_debug_captures'] and deps.data_dir is not None:
+                    _privacy.delete_images(deps.data_dir, deps.capture_log_dir)
+        except (OSError, config_store.ConfigUnreadable):
+            return _err('Could not update screenshot storage. Check file permissions.', 409)
+        return privacy_settings()
+
+    @r.post('/privacy/delete-screenshots')
+    def delete_screenshots(body: dict):
+        if body.get('confirmation') != 'DELETE':
+            return _err('Confirm screenshot deletion first.')
+        return update_privacy({'save_debug_captures': False})
 
     # buddy / permissions -------------------------------------------------------
 
@@ -709,6 +751,9 @@ def build_router(deps: ApiDeps) -> APIRouter:
 
 
 def install(app: FastAPI, deps: ApiDeps) -> None:
+    from local_api import LocalOnlyMiddleware
+    if not any(m.cls is LocalOnlyMiddleware for m in app.user_middleware):
+        app.add_middleware(LocalOnlyMiddleware)
     app.include_router(build_router(deps))
 
     @app.exception_handler(RequestValidationError)
