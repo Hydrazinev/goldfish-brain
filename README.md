@@ -21,8 +21,12 @@ Website (interactive demo, no install needed): https://goldfish-brain.vercel.app
 You need: macOS 14+, Chrome, [Xcode](https://apps.apple.com/app/xcode/id497799835) (free), Homebrew, and a free [TMDB API key](https://www.themoviedb.org/settings/api). An [Anthropic API key](https://console.anthropic.com/) is optional (notes, Ask, React).
 
 ```bash
-git clone https://github.com/Hydrazinev/goldfish-brain.git && cd goldfish-brain && ./install.sh
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Hydrazinev/goldfish-brain/main/scripts/bootstrap.sh)"
 ```
+
+The installer checks full Xcode before cloning. If it is missing, it opens the Mac App Store and waits: click Install, sign in if Apple asks, then open Xcode and complete its license/component setup. It continues automatically when ready. Command Line Tools alone are insufficient. Xcode is a large download.
+
+You can interrupt setup and paste the same command again. It reuses an existing project folder and preserves local edits; a clean main checkout updates by fast-forward only. The default location is `~/goldfish-brain`; an existing checkout in your current directory (or its `goldfish-brain` subfolder) is reused. Set `GOLDFISHBRAIN_INSTALL_DIR` to choose another location. For an already downloaded checkout, `./install.sh` also waits for Xcode setup. Homebrew must be installed separately if absent.
 
 The script installs the build tool, sets up the Python engine, downloads the face model, builds the app and puts it in Applications. Keep the folder where it is: the app uses it as its engine. ⌘Q stops everything.
 

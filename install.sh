@@ -1,6 +1,6 @@
 #!/bin/bash
 # Goldfish Brain — one-command installer for macOS.
-#   git clone https://github.com/Hydrazinev/goldfish-brain.git && cd goldfish-brain && ./install.sh
+#   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Hydrazinev/goldfish-brain/main/scripts/bootstrap.sh)"
 # Safe to run again: it only does what is missing, and re-builds the app.
 set -euo pipefail
 
@@ -10,18 +10,20 @@ DEST="/Applications/$APP_NAME.app"
 say()  { printf '\n\033[1;33m==>\033[0m %s\n' "$*"; }
 fail() { printf '\n\033[1;31mProblem:\033[0m %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname)" = "Darwin" ] || fail "Goldfish Brain only runs on a Mac."
-MAJOR="$(sw_vers -productVersion | cut -d. -f1)"
-[ "$MAJOR" -ge 14 ] || fail "Needs macOS 14 or newer (you have $(sw_vers -productVersion))."
+GOLDFISHBRAIN_BOOTSTRAP_SOURCE_ONLY=1 source "$ROOT/scripts/bootstrap.sh"
+gb_require_macos
 
 say "1/5  Checking Xcode"
-if ! command -v xcodebuild >/dev/null || ! xcodebuild -version >/dev/null 2>&1; then
-  fail "Xcode isn't installed (or its license isn't accepted). Install Xcode from the App Store (it's free), open it once, then run ./install.sh again."
-fi
+gb_ensure_xcode
 
 say "2/5  Installing build tools"
+if ! command -v brew >/dev/null; then
+  for BREW_BIN in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$BREW_BIN" ]; then export PATH="$(dirname "$BREW_BIN"):$PATH"; break; fi
+  done
+fi
 if ! command -v xcodegen >/dev/null; then
-  command -v brew >/dev/null || fail "Homebrew is needed to install the build tool. Get it from https://brew.sh then run ./install.sh again."
+  command -v brew >/dev/null || fail "Homebrew is needed to install the build tool. Get it from https://brew.sh then paste the same website command again; your downloaded folder will be reused."
   brew install xcodegen
 fi
 PY="$(command -v python3 || true)"
