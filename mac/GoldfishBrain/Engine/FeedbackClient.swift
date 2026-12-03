@@ -36,4 +36,24 @@ final class FeedbackClient: FeedbackSending {
             Diag.log("feedback not sent")
         }
     }
+
+    /// Explicitly confirm one captured identity; no image is sent and the original score is retained.
+    func confirm(_ confirmation: MatchConfirmationRequest) async throws -> CharacterCard {
+        var req = URLRequest(url: baseURL.appendingPathComponent("api/confirm-match"))
+        req.httpMethod = "POST"
+        req.timeoutInterval = 10
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var body: [String: Any] = [
+            "show_id": confirmation.showId, "character_id": confirmation.characterId,
+            "season": confirmation.season, "episode": confirmation.episode, "confidence": confirmation.confidence
+        ]
+        if let playback = confirmation.playback { body["playback"] = playback.json }
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, response) = try await transport.send(req)
+        guard let http = response as? HTTPURLResponse else { throw EngineError.notReachable }
+        guard (200..<300).contains(http.statusCode) else { throw EngineError.http(http.statusCode) }
+        let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
+        do { return try decoder.decode(CharacterCard.self, from: data) }
+        catch { throw EngineError.decoding }
+    }
 }

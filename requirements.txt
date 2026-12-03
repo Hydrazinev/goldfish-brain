@@ -21,3 +21,6 @@ pyobjc-framework-WebKit<12
 
 # Optimal IoU matching for local recognition evaluation
 scipy
+
+# Read explicitly numbered episode recap tables for source-grounded roles
+beautifulsoup4>=4.12,<5

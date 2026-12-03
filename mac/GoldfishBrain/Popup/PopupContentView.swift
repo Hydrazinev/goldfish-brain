@@ -53,9 +53,14 @@ struct PopupContentView: View {
                                     safeCaption: (model.viewingPosition ?? position)?.safeCaption,
                                     feedbackThanks: model.feedbackThanks,
                                     onWrong: { model.reportFeedback(.wrong) }, onMissed: { model.reportFeedback(.missed) },
+                                    onCorrect: { model.reportFeedback(.ok) },
+                                    feedbackNotice: model.confirmationNotice,
                                     onNext: model.next, onFlip: model.flip),
-            back: DossierBackView(card: card, palette: palette, stack: chip, feedbackThanks: model.feedbackThanks,
+            back: DossierBackView(card: card, palette: palette, stack: chip,
+                                  position: model.viewingPosition ?? position, feedbackThanks: model.feedbackThanks,
                                   onWrong: { model.reportFeedback(.wrong) }, onMissed: { model.reportFeedback(.missed) },
+                                  onCorrect: { model.reportFeedback(.ok) },
+                                  feedbackNotice: model.confirmationNotice,
                                   onNext: model.next, onFlip: model.flip)
         )
         // Reduce Motion: swap faces instantly instead of turning.

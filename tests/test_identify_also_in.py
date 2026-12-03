@@ -103,5 +103,7 @@ def test_user_note_end_to_end_shows_only_from_its_episode_on(served):
     start = at(2, 3, 0.1)["characters"][0]
     assert start["current_arc"] is None and start["as_of"] == "start"       # note describes the END of S02E03
     end = at(2, 3, 0.95)["characters"][0]
-    assert end["current_arc"] == "Mine: hides the money" and end["arc_type"] == "danger"
+    assert end["current_arc"] is None and end["arc_type"] is None
+    after = at(2, 4, 0.1)["characters"][0]
+    assert after["current_arc"] == "Mine: hides the money" and after["arc_type"] == "danger"
     assert at(2, 4, 0.1)["characters"][0]["current_arc"] == "Mine: hides the money"

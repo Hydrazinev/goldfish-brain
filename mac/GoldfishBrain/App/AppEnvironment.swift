@@ -51,6 +51,7 @@ final class AppEnvironment {
     private var reactHotKey: HotKey?
     private let askModel = AskModel()
     private var askFlow: AskFlow?
+    private var subtitleMonitor: SubtitleMonitor?
     private var askPresenter: AskPresenter?
     private var identifyTask: Task<Void, Never>?
     private let feedback = FeedbackClient()
@@ -103,8 +104,23 @@ final class AppEnvironment {
     }
 
     func start() {
+        webUI.onLibraryChanged = { [weak self] in
+            self?.dismissIdentify()
+            self?.dismissAsk()
+            Task { @MainActor in await self?.refreshState() }
+        }
         let photos = PhotoStore(engine: engine)
         model.onFeedback = { [feedback] report in Task { await feedback.send(report) } }
+        model.onConfirmMatch = { [feedback, weak model] request in
+            Task { @MainActor [weak model] in
+                do {
+                    let card = try await withDeadline(10) { try await feedback.confirm(request) }
+                    model?.completeConfirmation(card, for: request)
+                } catch {
+                    model?.failConfirmation(request)
+                }
+            }
+        }
         let popup = PopupPresenter(model: model, photo: { photos.image(for: $0) })
         popup.attach(DismissWatcher(escape: CarbonEscape(), clicks: NSEventClickMonitor(),
                                     cardRect: { [weak popup] in popup?.cardRect },
@@ -129,6 +145,8 @@ final class AppEnvironment {
             supervisor = sup
             let stored = StoredPosition()
             let progressChrome = AppleScriptChrome()   // its own AppleScript queue: never waits behind episode detection
+            let subtitleMonitor = SubtitleMonitor(engine: engine, chrome: AppleScriptChrome())
+            self.subtitleMonitor = subtitleMonitor
             flow = IdentifyFlow(engine: engine, supervisor: sup, capture: ScreenCaptureKitCapture(),
                                 resolver: EpisodeResolver(chrome: AppleScriptChrome(), ocr: VisionOCR(),
                                                           stored: { stored.get() }),
@@ -143,6 +161,12 @@ final class AppEnvironment {
                               model: askModel, storedPosition: stored,
                               serverStartedAt: { [startTracker] in startTracker.date },
                               progressProvider: { await PlaybackProgress.read(from: progressChrome) })
+            flow?.onPlaybackBound = { [weak subtitleMonitor] showId, episode, anchor, reading in
+                subtitleMonitor?.bind(showId: showId, episode: episode, anchor: anchor, reading: reading)
+            }
+            askFlow?.onPlaybackBound = { [weak subtitleMonitor] showId, episode, anchor, reading in
+                subtitleMonitor?.bind(showId: showId, episode: episode, anchor: anchor, reading: reading)
+            }
         } else {
             startupProblem = "Goldfish Brain can't find its engine. Rebuild the app with scripts/run-mac.sh."
         }
@@ -157,6 +181,7 @@ final class AppEnvironment {
     func shutdown() {
         guard !stopped else { return }
         stopped = true
+        subtitleMonitor?.stop()
         tickTask?.cancel()
         supervisor?.stop()
     }
@@ -189,7 +214,14 @@ final class AppEnvironment {
     }
 
     private func refreshState() async {
-        if let state = try? await withDeadline(3, { [engine] in try await engine.state() }) { engineState = state }
+        if let state = try? await withDeadline(3, { [engine] in try await engine.state() }) {
+            if let previous = engineState?.current.showId,
+               !state.shows.contains(where: { $0.showId == previous }) {
+                dismissIdentify()
+                dismissAsk()
+            }
+            engineState = state
+        }
         refreshMenu()
     }
 

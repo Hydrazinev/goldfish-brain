@@ -14,6 +14,7 @@ final class AskFlow {
         let episode: Int
         /// Read at the same moment as the screenshot; nil unless it provably belongs to this episode.
         let progress: Double?
+        var playback: PlaybackAnchor? = nil
     }
 
     private enum Prep {
@@ -36,6 +37,7 @@ final class AskFlow {
     private var asking: Task<Void, Never>?
     private var generation = 0
     private var requestedPermission = false
+    var onPlaybackBound: ((String, ResolvedEpisode, PlaybackAnchor, PlaybackReading) -> Void)?
 
     init(client: AskAPI, engine: EngineAPI, supervisor: StatusProviding, capture: ScreenCapturing,
          resolver: EpisodeResolving, model: AskModel, storedPosition: StoredPosition = StoredPosition(),
@@ -129,14 +131,16 @@ final class AskFlow {
             storedPosition.set(season: state.current.season, episode: state.current.episode)
 
             // Read the playback position now, alongside the capture (not at submit, when the tab may have changed).
-            let progressTask = Task { await progressProvider?() }
-            defer { progressTask.cancel() }
+            let before = await progressProvider?()
 
             // The screenshot goes to Anthropic: only the Chrome window, unless the owner turned that off.
             let windowOnly = state.shareOnlyWindow ?? true
+            let captureStarted = Date()
             let image = try await withDeadline(timeout) { [capture] in
                 windowOnly ? try await capture.captureChromeWindow() : try await capture.capture()
             }
+            let captureEnded = Date()
+            let after = await progressProvider?()
             switch await offMain({ FrameCheck.prepare(image) }) {
             case .black: return .failed(FriendlyError.text(.blackFrame))
             case .unencodable: return .failed(FriendlyError.text(.other))
@@ -144,9 +148,13 @@ final class AskFlow {
                 let episode = try await EpisodeDetection.resolve(
                     frame: image, showId: showId, resolver: resolver, engine: engine,
                     timeout: timeout, seasonLookupTimeout: seasonLookupTimeout)
-                let progress = PlaybackProgress.attachable(await progressTask.value, to: episode)
+                var playback = PlaybackProgress.anchor(before: before, after: after, episode: episode,
+                    captureStarted: captureStarted, captureEnded: captureEnded)
+                playback?.contextEpoch = state.subtitleEpoch
+                let progress = playback.map { $0.seconds/$0.duration } ?? PlaybackProgress.attachable(before, to: episode)
+                if let playback, let before { onPlaybackBound?(showId, episode, playback, before) }
                 return .ready(Prepared(jpeg: jpeg, showId: showId, season: episode.season, episode: episode.episode,
-                                       progress: progress))
+                                       progress: progress, playback: playback))
             }
         } catch let error as EngineError {
             return .failed(FriendlyError.text(FlowFailure.from(error, serverAge: Date().timeIntervalSince(serverStartedAt()), showName: nil)))
@@ -174,7 +182,7 @@ final class AskFlow {
 
         let request = AskRequest(question: question, jpeg: prepared.jpeg, showId: prepared.showId,
                                  season: prepared.season, episode: prepared.episode, progress: prepared.progress,
-                                 mode: mode)
+                                 mode: mode, playback: prepared.playback)
         do {
             let response = try await withDeadline(timeout) { [client] in try await client.ask(request) }
             guard generation == mine, !Task.isCancelled else { return }

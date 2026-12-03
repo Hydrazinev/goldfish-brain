@@ -115,10 +115,15 @@ private enum Sample {
                              status: String? = nil, arcType: String? = nil, first: (Int, Int)? = nil,
                              last: (Int, Int)? = nil, knows: String? = nil, arc: String? = nil,
                              scene: String? = nil, limited: Bool? = nil, alsoIn: [String]? = nil) -> CharacterCard {
-        CharacterCard(characterId: id, name: name, actor: actor, role: nil, confidence: confidence, status: status,
+        var result = CharacterCard(characterId: id, name: name, actor: actor, role: nil, confidence: confidence, status: status,
                       arcType: arcType, firstSeenSeason: first?.0, firstSeenEpisode: first?.1,
                       lastSeenSeason: last?.0, lastSeenEpisode: last?.1, relationshipSummary: knows,
                       currentArc: arc, lastSeenDescription: scene, importanceRank: nil, limited: limited, alsoIn: alsoIn)
+        if limited != true, arc != nil || scene != nil {
+            result.savedNotes = SavedStoryNotes(relationshipSummary: nil, currentArc: arc, lastSeenDescription: scene,
+                season: last?.0, episode: last?.1, origin: "ai", policy: "completed_episodes_only")
+        }
+        return result
     }
 
     static let saul = card("saul", "Saul Goodman", "Bob Odenkirk", 0.91, status: "alive", arcType: "deception",

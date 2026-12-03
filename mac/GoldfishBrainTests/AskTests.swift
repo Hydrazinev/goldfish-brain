@@ -139,6 +139,27 @@ final class AskClientTests: XCTestCase {
 }
 
 final class FeedbackClientTests: XCTestCase {
+    func testConfirmationLoadsACardWithoutAnImageOrChangedScore() async throws {
+        let transport=StubTransport()
+        transport.body=Data(#"{"character_id":"maya","name":"Maya Reed","confidence":0.45,"possible":false,"limited":false,"identity_confirmed":true}"#.utf8)
+        let request=MatchConfirmationRequest(id:UUID(),showId:"fixture",characterId:"maya",season:1,episode:2,confidence:0.45)
+        let card=try await FeedbackClient(transport:transport).confirm(request)
+        XCTAssertEqual(card.identityConfirmed,true)
+        XCTAssertEqual(card.confidence,0.45)
+        let req=try XCTUnwrap(transport.requests.first)
+        XCTAssertEqual(req.url?.path,"/api/confirm-match")
+        let body=try XCTUnwrap(JSONSerialization.jsonObject(with:try XCTUnwrap(req.httpBody)) as? [String:Any])
+        XCTAssertEqual(body["character_id"] as? String,"maya")
+        XCTAssertEqual(body["episode"] as? Int,2)
+        XCTAssertNil(body["image"])
+    }
+    func testCorrectUsesTheExistingOkContractAndKeepsCharacterIdentity() throws {
+        let report = FeedbackReport(showId: "bb", characterId: "marie", kind: try XCTUnwrap(.init(rawValue: "ok")), season: 4, episode: 3)
+        let request = FeedbackClient().makeURLRequest(report)
+        let body = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(request.httpBody)) as? [String: Any])
+        XCTAssertEqual(body["kind"] as? String, "ok")
+        XCTAssertEqual(body["character_id"] as? String, "marie")
+    }
     func testPostsTheContractBody() async throws {
         let transport = StubTransport()
         await FeedbackClient(transport: transport).send(
@@ -407,12 +428,12 @@ final class AskFlowTests: XCTestCase {
                         resolver: FakeResolver(), model: model, timeout: 2,
                         progressProvider: { reads.bump(); return PlaybackReading(watchId: "55", progress: 0.5) })
         f.hotKeyPressed()
-        await settle { self.capture.captures == 1 && reads.value == 1 }
-        XCTAssertEqual(reads.value, 1, "read when the hotkey opened the box")
+        await settle { self.capture.captures == 1 && reads.value == 2 }
+        XCTAssertEqual(reads.value, 2, "read before and after capture")
         model.draft = "Who?"
         f.submit()
         await settle { self.isAnswer() }
-        XCTAssertEqual(reads.value, 1, "not read again at submit")
+        XCTAssertEqual(reads.value, 2, "not read again at submit")
         XCTAssertEqual(client.requests.first?.progress, 0.5)
     }
 

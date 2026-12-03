@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import sqlite3
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -89,6 +90,67 @@ class CharacterDB:
                 source_sha256 TEXT NOT NULL,
                 fetched_at TEXT NOT NULL,
                 PRIMARY KEY (show_id, season, episode)
+            );
+
+            CREATE TABLE IF NOT EXISTS story_roles (
+                character_id TEXT NOT NULL REFERENCES characters(character_id),
+                season INTEGER NOT NULL,
+                episode INTEGER NOT NULL,
+                text TEXT NOT NULL,
+                source TEXT NOT NULL,
+                evidence_json TEXT NOT NULL DEFAULT '[]',
+                updated_at TEXT NOT NULL,
+                PRIMARY KEY (character_id, season, episode)
+            );
+
+            CREATE TABLE IF NOT EXISTS role_sources (
+                source_id TEXT PRIMARY KEY,
+                show_id TEXT NOT NULL REFERENCES shows(show_id),
+                season INTEGER NOT NULL,
+                episode INTEGER NOT NULL,
+                source_url TEXT NOT NULL,
+                overview TEXT NOT NULL,
+                source_sha256 TEXT NOT NULL,
+                revision INTEGER NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS timeline_events (
+                event_id TEXT PRIMARY KEY,
+                show_id TEXT NOT NULL REFERENCES shows(show_id),
+                season INTEGER NOT NULL,
+                episode INTEGER NOT NULL,
+                watch_id TEXT NOT NULL,
+                duration REAL NOT NULL,
+                reveal_at REAL NOT NULL,
+                text TEXT NOT NULL,
+                character_ids TEXT NOT NULL,
+                introduces INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS subtitle_cues (
+                cue_id TEXT PRIMARY KEY,
+                show_id TEXT NOT NULL REFERENCES shows(show_id),
+                season INTEGER NOT NULL,
+                episode INTEGER NOT NULL,
+                watch_id TEXT NOT NULL,
+                duration REAL NOT NULL,
+                seen_at REAL NOT NULL,
+                text TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS subtitle_position ON subtitle_cues
+                (show_id,season,episode,watch_id,seen_at);
+            CREATE TABLE IF NOT EXISTS subtitle_notes (
+                note_id TEXT PRIMARY KEY,
+                show_id TEXT NOT NULL REFERENCES shows(show_id),
+                character_id TEXT NOT NULL REFERENCES characters(character_id),
+                season INTEGER NOT NULL,
+                episode INTEGER NOT NULL,
+                watch_id TEXT NOT NULL,
+                duration REAL NOT NULL,
+                reveal_at REAL NOT NULL,
+                text TEXT NOT NULL,
+                evidence TEXT NOT NULL,
+                created_at TEXT NOT NULL
             );
         """)
         self._conn.commit()
@@ -356,6 +418,78 @@ class CharacterDB:
     def get_all_shows(self) -> list[dict]:
         rows = self._conn.execute("SELECT * FROM shows ORDER BY ingested_at DESC").fetchall()
         return [dict(row) for row in rows]
+
+    @contextmanager
+    def deleting_show(self, show_id: str):
+        """Remove only this show's rows, committing only after the caller's config update succeeds."""
+        with self._conn:
+            self._conn.execute('DELETE FROM subtitle_notes WHERE show_id=?', (show_id,))
+            self._conn.execute('DELETE FROM subtitle_cues WHERE show_id=?', (show_id,))
+            self._conn.execute('DELETE FROM timeline_events WHERE show_id=?', (show_id,))
+            self._conn.execute('DELETE FROM role_sources WHERE show_id=?', (show_id,))
+            self._conn.execute('DELETE FROM story_roles WHERE character_id IN '
+                               '(SELECT character_id FROM characters WHERE show_id=?)', (show_id,))
+            self._conn.execute('DELETE FROM character_arcs WHERE character_id IN '
+                               '(SELECT character_id FROM characters WHERE show_id=?)', (show_id,))
+            self._conn.execute('DELETE FROM episode_sources WHERE show_id=?', (show_id,))
+            self._conn.execute('DELETE FROM characters WHERE show_id=?', (show_id,))
+            self._conn.execute('DELETE FROM shows WHERE show_id=?', (show_id,))
+            yield
+
+    def get_story_role_before(self, character_id: str, season: int, episode: int) -> Optional[dict]:
+        if not self._conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='story_roles'").fetchone():
+            return None
+        row = self._conn.execute('''SELECT * FROM story_roles WHERE character_id=?
+            AND (season<? OR (season=? AND episode<?)) ORDER BY season DESC,episode DESC LIMIT 1''',
+            (character_id,season,season,episode)).fetchone()
+        return dict(row) if row else None
+
+    def has_user_story_role(self, character_id: str) -> bool:
+        return self._conn.execute("SELECT 1 FROM story_roles WHERE character_id=? AND source='user' LIMIT 1",
+                                  (character_id,)).fetchone() is not None
+
+    def store_role_sources(self, show_id: str, rows: list[dict], page_url=None) -> None:
+        """Separate episode recaps for roles; never replace existing TMDB recall sources."""
+        with self._conn:
+            if page_url:
+                prefix=page_url+'#ep'
+                self._conn.execute('DELETE FROM role_sources WHERE show_id=? AND substr(source_url,1,?)=?',
+                                   (show_id,len(prefix),prefix))
+            for row in rows:
+                self._conn.execute('''INSERT INTO role_sources
+                    (source_id,show_id,season,episode,source_url,overview,source_sha256,revision)
+                    SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM shows WHERE show_id=?)
+                    ON CONFLICT(source_id) DO UPDATE SET overview=excluded.overview,
+                    source_sha256=excluded.source_sha256,revision=excluded.revision''',
+                    (row['source_id'],show_id,row['season'],row['episode'],row['source_url'],row['overview'],
+                     row['source_sha256'],row['revision'],show_id))
+
+    def get_role_sources(self, show_id: str, before: tuple[int,int], only_ids=None) -> list[dict]:
+        if not self._conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='role_sources'").fetchone():
+            return []
+        sql='''SELECT * FROM role_sources WHERE show_id=? AND (season<? OR (season=? AND episode<?))'''
+        args=[show_id,before[0],before[0],before[1]]
+        if only_ids is not None:
+            if not only_ids:return []
+            sql+=' AND source_id IN ('+','.join('?' for _ in only_ids)+')';args.extend(only_ids)
+        return [dict(r) for r in self._conn.execute(sql+' ORDER BY season,episode,source_id',args)]
+
+    def save_story_role(self, character_id: str, season: int, episode: int, text: str,
+                        source: str = 'user', evidence=None) -> None:
+        import json
+        if (type(season) is not int or type(episode) is not int or min(season,episode)<1
+                or source not in ('user','ai') or len(text)>160):
+            raise ValueError('Invalid story role')
+        self._conn.execute('''INSERT INTO story_roles
+            (character_id,season,episode,text,source,evidence_json,updated_at)
+            SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM characters WHERE character_id=?)
+            AND (?='user' OR NOT EXISTS (SELECT 1 FROM story_roles WHERE character_id=? AND source='user'))
+            ON CONFLICT(character_id,season,episode) DO UPDATE SET
+            text=excluded.text,source=excluded.source,evidence_json=excluded.evidence_json,updated_at=excluded.updated_at
+            WHERE story_roles.source<>'user' OR excluded.source='user' ''',
+            (character_id,season,episode,text,source,json.dumps(evidence or []),datetime.now(timezone.utc).isoformat(),
+             character_id,source,character_id))
+        self._conn.commit()
 
     # ------------------------------------------------------------------
     # Characters

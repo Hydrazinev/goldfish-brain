@@ -126,6 +126,16 @@ kbd { font: 700 12px var(--mono); background: var(--paper-2); color: var(--ink);
 .show { display: grid; grid-template-columns: 96px 1fr; gap: 16px; }
 .show .poster { border-radius: 2px; aspect-ratio: 2 / 3; object-position: top; box-shadow: 0 0 0 5px #fffcf4, 0 6px 14px rgba(0,0,0,.35); transform: rotate(-1.5deg); }
 .show .poster.empty { font-size: 30px; }
+.show[hidden] { display: none; }
+.library-search { display: flex; align-items: center; gap: 16px; }
+.library-search input { flex: 1; }
+.library-search .help { white-space: nowrap; margin-top: 0; }
+.show-actions { display: flex; justify-content: flex-end; }
+button.danger-text { color: var(--bad); }
+button.danger { background: var(--stamp); color: #fff7ea; border-color: var(--stamp-dark); }
+.confirm-dialog { max-width: 460px; width: calc(100% - 32px); border: 1px solid var(--rule); border-radius: 6px; padding: 24px; color: var(--ink); background: var(--paper); box-shadow: var(--shadow); }
+.confirm-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+.confirm-dialog .help { color: var(--label); margin-bottom: 20px; }
 .stepper { display: flex; align-items: center; gap: 6px; }
 .stepper button { padding: 6px 10px; min-width: 34px; }
 .stepper .lbl { color: var(--label); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; width: 52px; }

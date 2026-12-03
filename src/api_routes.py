@@ -16,6 +16,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from uuid import uuid4
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
@@ -23,7 +24,7 @@ from typing import Callable, Optional
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StrictBool, StrictInt, StrictStr, Field
 
 sys.path.insert(0, str(Path(__file__).parent))
 import buddy as _buddy
@@ -37,6 +38,10 @@ import relationships as _relationships
 import spoiler as _spoiler
 import privacy as _privacy
 import recall as _recall
+import story_roles as _story_roles
+import timeline as _timeline
+import subtitle_context as _subtitles
+import show_library
 from episode_lookup import find_season
 from ingest import _show_id
 from show_jobs import JobBusy
@@ -61,6 +66,7 @@ class ApiDeps:
     make_llm: Optional[Callable[[str], object]] = None     # api_key -> Claude client (tests inject)
     episode_guide: Optional[Callable[[int, str], list]] = None   # (tmdb_id, key) -> episodes
     capture_log_dir: Optional[Path] = None
+    on_show_deleted: Optional[Callable[[str], None]] = None
 
 
 # ── default real-world helpers ──────────────────────────────────────────────
@@ -135,6 +141,10 @@ class SelectBody(BaseModel):
     show_id: str
 
 
+class DeleteShowBody(BaseModel):
+    confirmation: str
+
+
 class PositionBody(BaseModel):
     show_id: str
     season: int
@@ -149,6 +159,19 @@ class AskBody(BaseModel):
     episode: int
     progress: Optional[float] = None
     mode: str = "ask"          # "ask" | "react" (the Watch Buddy's on-demand reaction)
+    playback: Optional[_timeline.Playback] = None
+
+
+class SubtitleSettingsBody(BaseModel):
+    enabled: StrictBool
+    generate_notes: StrictBool
+
+
+class SubtitleObservation(BaseModel):
+    show_id: StrictStr
+    season: StrictInt = Field(ge=1, le=50)
+    episode: StrictInt = Field(ge=1, le=500)
+    playback: _timeline.Playback
 
 
 class FeedbackBody(BaseModel):
@@ -183,6 +206,12 @@ class NoteEntry(BaseModel):
 class NotesBody(BaseModel):
     relationship_summary: Optional[str] = None
     entries: list[NoteEntry]
+
+
+class StoryRoleBody(BaseModel):
+    text: StrictStr = Field(max_length=160)
+    season: StrictInt = Field(ge=1, le=50)
+    episode: StrictInt = Field(ge=1, le=500)
 
 
 _STATUSES = ("alive", "dead", "unknown")
@@ -239,6 +268,7 @@ def _poster_url(path: Optional[str]) -> Optional[str]:
 
 def build_router(deps: ApiDeps) -> APIRouter:
     r = APIRouter(prefix="/api")
+    subtitle_worker = _subtitles.Worker()
 
     def key(name: str) -> str:
         if name in config_store.read_config(deps.config_path).get('disabled_keys', []):
@@ -270,6 +300,9 @@ def build_router(deps: ApiDeps) -> APIRouter:
                 current = {k: item[k] for k in ("show_id", "show_name", "season", "episode")}
         tmdb, claude = bool(key("TMDB_API_KEY")), bool(key("ANTHROPIC_API_KEY"))
         return {
+            "subtitle_context": cfg.get("subtitle_context") is True,
+            "subtitle_ai": cfg.get("subtitle_ai") is True,
+            "subtitle_epoch": cfg.get('subtitle_epoch'),
             "eval_mode": cfg.get("eval_mode") is True,
             "setup": {"tmdb_key": tmdb, "anthropic_key": claude},
             # The probe takes a real screenshot (~1 s): only when asked, never on the hotkey path.
@@ -387,6 +420,31 @@ def build_router(deps: ApiDeps) -> APIRouter:
 
     # selection / position ------------------------------------------------------
 
+    @r.delete('/shows/{show_id}')
+    def delete_show(show_id: str, body: DeleteShowBody):
+        if body.confirmation != show_id:
+            return _err('Confirm the show you want to delete.', 400)
+        root = deps.eval_data_dir() if deps.eval_data_dir else (deps.data_dir or deps.config_path.parent)
+        show = deps.get_db().get_show(show_id)
+        try:
+            result = show_library.delete_show(deps.get_db(), deps.config_path, root, deps.runner,
+                                              show_id, deps.on_show_deleted)
+        except FileNotFoundError:
+            return _err("That show is no longer in your library.", 404)
+        except JobBusy:
+            return _err('Wait for the current setup to finish or cancel before deleting a show.', 409)
+        except config_store.ConfigUnreadable:
+            return _err('Your settings could not be read. The show was left unchanged.', 409)
+        except ValueError:
+            return _err('Could not safely locate that show’s files.', 400)
+        except (OSError, RuntimeError):
+            return _err('Could not finish deleting the show. Please try again.', 500)
+        if show:
+            _structure['cache'].pop(show.get('tmdb_id'), None)
+            _guide['cache'].pop(show.get('tmdb_id'), None)
+        _ask._recent_reactions.pop(show_id, None)
+        return result
+
     def _is_ready(show_id: str) -> bool:
         return any(s["show_id"] == show_id for s in deps.get_db().get_ready_shows())
 
@@ -474,6 +532,60 @@ def build_router(deps: ApiDeps) -> APIRouter:
             return _err('This character is hidden at your viewing position.',403)
         return _recall.for_character(db,char,season,episode)
 
+    def _role_character(character_id):
+        db = deps.get_db()
+        char = db.get_character(character_id)
+        if not char:
+            return db, None, 1, 1, _err('That character is not in your library.', 404)
+        season, episode = _saved_position(char['show_id'])
+        arc, _ = _spoiler.pick_arc(db, character_id, season, episode, None)
+        if not _spoiler.is_met(char, season, episode, arc, None):
+            return db, char, season, episode, _err('This character is hidden at your viewing position.', 403)
+        return db, char, season, episode, None
+
+    @r.get('/characters/{character_id}/story-role')
+    def get_story_role(character_id: str):
+        db, char, season, episode, error = _role_character(character_id)
+        if error is not None: return error
+        return {'role': _story_roles.for_character(db, char, season, episode),
+                'position': {'season': season, 'episode': episode}}
+
+    @r.put('/characters/{character_id}/story-role')
+    def save_story_role(character_id: str, body: StoryRoleBody):
+        # Serialize with show deletion/position writes; recheck visibility inside the lock.
+        with config_store.locked_config():
+            db, char, season, episode, error = _role_character(character_id)
+            if error is not None: return error
+            if (body.season, body.episode) >= (season, episode):
+                return _err('Choose an episode you have finished. The role appears from the following episode.', 400)
+            text = body.text.strip()
+            if not _story_roles.safe_text(db, char, text, season, episode):
+                return _err('Keep the role to one short line without future-character names or later reveals.', 400)
+            db.save_story_role(character_id, body.season, body.episode, text)
+            return {'ok': True, 'role': _story_roles.for_character(db, char, season, episode)}
+
+    @r.post('/characters/{character_id}/story-role/draft')
+    def draft_story_role(character_id: str):
+        db, char, season, episode, error = _role_character(character_id)
+        if error is not None: return error
+        api_key = key('ANTHROPIC_API_KEY')
+        if not api_key: return _err('Add your Claude API key in Settings to suggest a role.', 400)
+        try:
+            import anthropic
+            with anthropic.Anthropic(api_key=api_key, timeout=30, max_retries=0) as client:
+                draft = _story_roles.draft_from_summaries(db, char, season, episode, client,quote_first=True)
+        except Exception:
+            return _err('Could not suggest a role. You can still write and save your own.', 502)
+        # Recheck after the paid request: a rewind or deletion must not disclose its old result.
+        current_db, current, s, e, error = _role_character(character_id)
+        if error is not None: return error
+        if (s, e) != (season, episode):
+            return _err('Your viewing position changed. Please try again.', 409)
+        # Persistence evidence includes the names we hid. It is internal, never
+        # a browser response: return only the already-filtered review fields.
+        public_draft = {k:draft[k] for k in ('text','season','episode','quote')} if draft else None
+        return {'draft': public_draft, 'saved': False}
+
     @r.get("/characters/{character_id}/notes")
     def get_notes(character_id: str, all: int = 0):
         db = deps.get_db()
@@ -508,59 +620,62 @@ def build_router(deps: ApiDeps) -> APIRouter:
 
     @r.put("/characters/{character_id}/notes")
     def put_notes(character_id: str, body: NotesBody, all: int = 0):
-        db = deps.get_db()
-        char = db.get_character(character_id)
-        if not char:
-            return _err("That character isn't in your library.", 404)
-        entries, problem = validate_notes(body)
-        if problem:
-            return _err(problem)
-        bio = body.relationship_summary.strip() if body.relationship_summary is not None else None
-        if not all:
-            # You were shown a redacted view (no unmet characters): never write that view over the real text.
-            hidden, visible = _hidden_visible(db, char)
-            if bio is not None:
-                bio = _keep_hidden(char.get("relationship_summary") or "", bio,
-                                   lambda t: _ask.redact_bio(t, hidden, visible), sep="; ")
-            stored = {(row["season"], row["episode"]): row for row in db.get_user_arcs(character_id)}
-            for en in entries:
-                old = stored.get((en.get("season"), en.get("episode")))
-                if not old:
-                    continue
-                for k in ("current_arc", "last_seen_description"):
-                    en[k] = _keep_hidden(old.get(k) or "", en.get(k) or "",
-                                         lambda t: _ask.redact_text(t, hidden, visible))
-        try:
-            db.replace_user_arcs(character_id, entries, bio)
-            db.derive_first_seen_for_character(character_id)
-        except Exception:
-            return _err("Couldn't save your notes. Nothing was changed — try again.", 500)
-        return {"ok": True, "message": "Saved", "count": len(entries)}
+        with config_store.locked_config():
+            db = deps.get_db()
+            char = db.get_character(character_id)
+            if not char:
+                return _err("That character isn't in your library.", 404)
+            entries, problem = validate_notes(body)
+            if problem:
+                return _err(problem)
+            bio = body.relationship_summary.strip() if body.relationship_summary is not None else None
+            if not all:
+                # You were shown a redacted view (no unmet characters): never write that view over the real text.
+                hidden, visible = _hidden_visible(db, char)
+                if bio is not None:
+                    bio = _keep_hidden(char.get("relationship_summary") or "", bio,
+                                       lambda t: _ask.redact_bio(t, hidden, visible), sep="; ")
+                stored = {(row["season"], row["episode"]): row for row in db.get_user_arcs(character_id)}
+                for en in entries:
+                    old = stored.get((en.get("season"), en.get("episode")))
+                    if not old:
+                        continue
+                    for k in ("current_arc", "last_seen_description"):
+                        en[k] = _keep_hidden(old.get(k) or "", en.get(k) or "",
+                                             lambda t: _ask.redact_text(t, hidden, visible))
+            try:
+                db.replace_user_arcs(character_id, entries, bio)
+                db.derive_first_seen_for_character(character_id)
+            except Exception:
+                return _err("Couldn't save your notes. Nothing was changed — try again.", 500)
+            return {"ok": True, "message": "Saved", "count": len(entries)}
 
     @r.post("/shows/select")
     def select(body: SelectBody):
-        if not _is_ready(body.show_id):
-            return _err("That show isn't set up yet.", 404)
-        try:
-            config_store.select_show(deps.config_path, body.show_id)
-        except config_store.ConfigUnreadable:
-            return _err("Goldfish Brain's settings file looks damaged, so it was left "
-                        "untouched. Fix or delete data/config.json.", 409)
-        return {"ok": True}
+        with config_store.locked_config():
+            if not _is_ready(body.show_id):
+                return _err("That show isn't set up yet.", 404)
+            try:
+                config_store.select_show(deps.config_path, body.show_id)
+            except config_store.ConfigUnreadable:
+                return _err("Goldfish Brain's settings file looks damaged, so it was left "
+                            "untouched. Fix or delete data/config.json.", 409)
+            return {"ok": True}
 
     @r.post("/position")
     def position(body: PositionBody):
-        if body.season < 1 or body.episode < 1:
-            return _err("Season and episode must be 1 or higher.")
-        if not _is_ready(body.show_id):
-            return _err("That show isn't set up yet.", 404)
-        try:
-            config_store.set_position(deps.config_path, body.show_id,
-                                      body.season, body.episode)
-        except config_store.ConfigUnreadable:
-            return _err("Goldfish Brain's settings file looks damaged, so it was left "
-                        "untouched. Fix or delete data/config.json.", 409)
-        return {"ok": True}
+        with config_store.locked_config():
+            if body.season < 1 or body.episode < 1:
+                return _err("Season and episode must be 1 or higher.")
+            if not _is_ready(body.show_id):
+                return _err("That show isn't set up yet.", 404)
+            try:
+                config_store.set_position(deps.config_path, body.show_id,
+                                          body.season, body.episode)
+            except config_store.ConfigUnreadable:
+                return _err("Goldfish Brain's settings file looks damaged, so it was left "
+                            "untouched. Fix or delete data/config.json.", 409)
+            return {"ok": True}
 
     @r.get("/episodes/season")
     def episode_season(show_id: str = "", episode: int = 0, title: str = ""):
@@ -613,10 +728,18 @@ def build_router(deps: ApiDeps) -> APIRouter:
         api_key = key("ANTHROPIC_API_KEY")
         if not api_key:
             return _api_err("Add your Anthropic key in Settings to ask questions.")
-        cfg = config_store.read_config(deps.config_path) if body.image_b64 or body.mode == "react" else {}
+        cfg = config_store.read_config(deps.config_path)
         if body.image_b64:
             if not (cfg.get("buddy") or {}).get("disclosure_ack"):
                 return _api_err("needs_disclosure", 403)    # the screenshot goes to Anthropic
+        def remember_if_allowed(action):
+            with config_store.locked_config():
+                current = config_store.read_config(deps.config_path)
+                if current.get('subtitle_epoch') == cfg.get('subtitle_epoch'):
+                    action()
+        def can_send():
+            with config_store.locked_config():
+                return config_store.read_config(deps.config_path).get('subtitle_epoch') == cfg.get('subtitle_epoch')
         try:
             client = (deps.make_llm or _llm.make_client)(api_key)
             result = _ask.answer(client, deps.get_db(), question=body.question,
@@ -624,7 +747,9 @@ def build_router(deps: ApiDeps) -> APIRouter:
                                  season=body.season, episode=body.episode,
                                  progress=body.progress, guide_fn=_cached_guide,
                                  tmdb_key=key("TMDB_API_KEY"), mode=body.mode,
-                                 buddy=cfg.get("buddy"))
+                                 buddy=cfg.get("buddy"), playback=body.playback,
+                                 use_subtitles=cfg.get('subtitle_context') is True,
+                                 remember_if_allowed=remember_if_allowed, can_send=can_send)
         except _ask.AskError as exc:
             return _api_err(exc.message, exc.status)
         except _llm.LLMError as exc:
@@ -633,6 +758,93 @@ def build_router(deps: ApiDeps) -> APIRouter:
             # never echo the exception: it could carry the question or the image
             return _api_err("Something went wrong answering that. Try again.", 500)
         return result
+
+    @r.get('/subtitles/settings')
+    def subtitle_settings():
+        cfg = config_store.read_config(deps.config_path)
+        db = deps.get_db()
+        count = db._conn.execute('SELECT count(*) FROM subtitle_cues').fetchone()[0]
+        return {'enabled': cfg.get('subtitle_context') is True,
+                'generate_notes': cfg.get('subtitle_ai') is True, 'stored_lines': count}
+
+    @r.post('/subtitles/settings')
+    def save_subtitle_settings(body: SubtitleSettingsBody):
+        try:
+            with config_store.locked_config():
+                config_store.update_config(deps.config_path,
+                    {'subtitle_context': body.enabled, 'subtitle_ai': body.enabled and body.generate_notes,
+                     'subtitle_epoch': str(uuid4())})
+                _ask._recent_reactions.clear()
+                _timeline.clear_visual()
+        except (OSError, config_store.ConfigUnreadable):
+            return _err('Could not save subtitle settings. Your previous settings were kept.', 500)
+        return {'ok': True}
+
+    @r.post('/subtitles/observe')
+    def observe_subtitle(body: SubtitleObservation):
+        with config_store.locked_config():
+            cfg = config_store.read_config(deps.config_path)
+            db = deps.get_db()
+            if not _subtitles.enabled_for(cfg, body.show_id, body.season, body.episode):
+                return _err('Subtitle collection is off or the viewing position changed.', 409)
+            if body.playback.context_epoch != cfg.get('subtitle_epoch'):
+                return _err('Subtitle settings changed. Use a shortcut again to reconnect this video.', 409)
+            show = db.get_show(body.show_id)
+            if not show or show.get('status') != 'ready':
+                return _err('That show is not available.', 404)
+            added = _subtitles.observe(db, body.show_id, body.season, body.episode, body.playback)
+        def make_client():
+            api_key = key('ANTHROPIC_API_KEY')
+            return (deps.make_llm or _llm.make_client)(api_key) if api_key else None
+        queued = subtitle_worker.schedule(db, deps.config_path, body.show_id, body.season,
+                                         body.episode, body.playback, make_client)
+        return {'ok': True, 'added': added, 'notes_queued': queued}
+
+    @r.post('/subtitles/delete')
+    def delete_subtitle_data(body: DeleteShowBody):
+        if body.confirmation != 'DELETE':
+            return _err('Confirm deletion first.')
+        with config_store.locked_config():
+            try:
+                config_store.update_config(deps.config_path, {'subtitle_context': False, 'subtitle_ai': False,
+                                                              'subtitle_epoch': str(uuid4())})
+            except (OSError, config_store.ConfigUnreadable):
+                return _err('Could not turn subtitle collection off; nothing was deleted.', 500)
+            db = deps.get_db()
+            with db._conn:
+                db._conn.execute('DELETE FROM subtitle_notes')
+                db._conn.execute('DELETE FROM subtitle_cues')
+            _ask._recent_reactions.clear()
+            _timeline.clear_visual()
+        return {'ok': True}
+
+    @r.get('/characters/{character_id}/timeline')
+    def character_timeline(character_id: str, all: bool = False):
+        db = deps.get_db()
+        char = db.get_character(character_id)
+        if not char:
+            return _err('Character not found.', 404)
+        season, episode = _saved_position(char['show_id'])
+        ctx = _timeline.context(db, char['show_id'], season, episode)
+        if not all and character_id not in ctx['met']:
+            return _err('This character is hidden at your viewing position.', 403)
+        rows = _timeline.rows(db, char['show_id']) if all else ctx['events']
+        return {'events': [e for e in rows if character_id in e['character_ids']], 'includes_spoilers': all}
+
+    @r.post('/characters/{character_id}/timeline')
+    def save_character_timeline(character_id: str, body: _timeline.EventBody):
+        with config_store.locked_config():
+            db = deps.get_db()
+            char = db.get_character(character_id)
+            if not char:
+                return _err('Character not found.', 404)
+            if body.character_ids != [character_id]:
+                return _err('Save this marker for the selected character only.')
+            try:
+                eid = _timeline.save(db, char['show_id'], body)
+            except ValueError as exc:
+                return _err(str(exc))
+        return {'ok': True, 'event_id': eid}
 
     # accuracy feedback -------------------------------------------------------------
 

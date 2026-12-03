@@ -82,10 +82,10 @@ def test_react_prompt_has_no_future_information():
     assert "dispose of bodies" not in p and "SECOND SEASON" not in p and "FUTURE" not in p
 
 
-def test_react_late_progress_uses_end_of_episode_notes():
+def test_react_late_progress_does_not_unlock_untimed_episode_notes():
     e = Env(config=cfg(), claude=FakeClaude(REPLY))
     react(e, progress=0.95)
-    assert "Disposing of the bodies" in prompt_of(e)
+    assert "Disposing of the bodies" not in prompt_of(e)
 
 
 def test_react_remembers_last_three_and_tells_model_not_to_repeat():

@@ -21,6 +21,7 @@ from test_api import FakeKeys, FakeRunner, FakeCheck
 
 def build(data):
     cfg=data/'config.json'; db=CharacterDB(data/'fixture.db')
+    db.add_show('other','Other Case',tmdb_id=456);db.update_show_status('other','ready')
     db.add_show('fixture','Fixture',tmdb_id=123);db.update_show_status('fixture','ready')
     db.add_character('mara','fixture','Mara Ellis',first_season=1,first_episode=1)
     db.add_character('ben','fixture','Ben Davis',first_season=3,first_episode=1)
@@ -36,6 +37,8 @@ def build(data):
         'gallery':{'character_ids':['mara','ben']},
         'faces':[{'bbox':[100,50,200,200],'detector_confidence':.99,'displayed_character_id':'mara'}]})
     config_store.update_config(cfg,{'eval_mode':False})
+    gallery=data/'shows'/'fixture';gallery.mkdir(parents=True)
+    (gallery/'embeddings.faiss').write_bytes(b'fixture-gallery')
     app=FastAPI()
     api_routes.install(app,api_routes.ApiDeps(config_path=cfg,env_path=data/'.env',get_db=lambda:db,
         keystore=FakeKeys(TMDB_API_KEY='test'),key_check=FakeCheck(),runner=FakeRunner(),

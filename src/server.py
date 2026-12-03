@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StrictInt
 
 # Ensure src/ sibling modules are importable however the server is invoked
 sys.path.insert(0, str(Path(__file__).parent))
@@ -28,6 +28,10 @@ import key_check
 import keystore
 import privacy
 import recall
+import story_roles
+import spoiler
+import timeline
+import subtitle_context
 from show_jobs import ShowSetupRunner
 from fastapi.responses import RedirectResponse
 from static_files import NoCacheStaticFiles
@@ -63,10 +67,20 @@ class IdentifyRequest(BaseModel):
     season: int
     episode: int
     progress: Optional[float] = None     # 0..1 share of the episode played so far
+    playback: Optional[timeline.Playback] = None
 
 
 class LoadShowRequest(BaseModel):
     show_id: str
+
+
+class ConfirmMatchRequest(BaseModel):
+    show_id: str
+    character_id: str
+    season: StrictInt = Field(ge=1)
+    episode: StrictInt = Field(ge=1)
+    confidence: float = Field(ge=0, le=1, allow_inf_nan=False)
+    playback: Optional[timeline.Playback] = None
 
 
 # ------------------------------------------------------------------
@@ -148,6 +162,10 @@ def _on_show_ready(show_id: str) -> None:
         indexes[show_id] = idx
 
 
+def _on_show_deleted(show_id: str) -> None:
+    indexes.pop(show_id, None)
+
+
 def _key_env() -> dict:
     out = {}
     for name in keystore.KEYS:
@@ -167,6 +185,7 @@ api_routes.install(app, api_routes.ApiDeps(
     permissions=api_routes.cached(api_routes.default_permissions, ttl=10),
     data_dir=_DATA_DIR, eval_data_dir=lambda: _DATA_DIR,
     capture_log_dir=_CAPTURE_LOG_DIR,
+    on_show_deleted=_on_show_deleted,
 ))
 
 if _UI_DIR.exists():
@@ -325,6 +344,69 @@ def health():
     }
 
 
+@app.post("/api/confirm-match")
+def confirm_match(req: ConfirmMatchRequest):
+    """One manual identity confirmation, with prior-episode story rules unchanged.
+
+    No capture, recognition, persistent trust, training, or database writes.
+    The original similarity is retained; the user confirmed identity, not a higher score.
+    """
+    char = db.get_character(req.character_id)
+    if char is None or char['show_id'] != req.show_id:
+        raise HTTPException(404, 'Character not found in this show')
+    arc, as_of = _pick_arc(db, req.character_id, req.season, req.episode, None)
+    visibility = _visibility(char, req.season, req.episode, arc)
+    timed = timeline.context(db, req.show_id, req.season, req.episode, req.playback)
+    if visibility == 'hidden' and req.character_id not in timed['introduced']:
+        raise HTTPException(403, 'Story details are hidden at this viewing position')
+    if visibility == 'limited' and req.character_id not in timed['introduced']:
+        result = _limited_result(char, req.confidence)
+    else:
+        result = _build_character_result(char, req.confidence, arc)
+        notes = recall.saved_notes_for_character(db, char, req.season, req.episode)
+        result['relationship_summary'] = None   # untimed biographies never become a confirmation fallback
+        result['current_arc'] = notes.get('current_arc') if notes else None
+        result['last_seen_description'] = notes.get('last_seen_description') if notes else None
+        result['saved_notes'] = notes
+        result['recall'] = recall.for_character(db, char, req.season, req.episode)
+        result['story_role'] = story_roles.for_character(db, char, req.season, req.episode)
+        result['limited'] = False
+        result['as_of'] = as_of
+        _attach_timed_story(result, char, req.season, req.episode, req.playback, timed)
+    show = db.get_show(req.show_id) or {}
+    result['also_in'] = actor_credits.cached_also_in(db, char, show.get('tmdb_id'))
+    result['identity_confirmed'] = True
+    result['possible'] = False
+    return result
+
+
+def _attach_timed_story(result, char, season, episode, playback, ctx):
+    past, _ = _pick_arc(db, char['character_id'], season, episode, None)
+    if not spoiler.is_met(char, season, episode, past, None):
+        for field in ('status','arc_type','first_seen_season','first_seen_episode','last_seen_season','last_seen_episode'):
+            result[field] = None
+        for field in ('saved_notes','recall','story_role','relationship_summary','current_arc','last_seen_description'):
+            result[field] = None
+    result['timeline'] = timeline.for_card(ctx, char['character_id'], season, episode)
+    cfg = config_store.read_config(_CONFIG_PATH)
+    if cfg.get('subtitle_context') is True:
+        result['subtitle_note'] = subtitle_context.card_notes(db, char, season, episode, playback, ctx)
+    if result.get('saved_notes') is None and not result.get('subtitle_note') and not result['timeline']['events']:
+        result['notes_status'] = 'No supported story note is available at this playback position yet.'
+
+
+def _observed_caption(req):
+    """Local text only; never let caption retention break identification."""
+    try:
+        with config_store.locked_config():
+            cfg = config_store.read_config(_CONFIG_PATH)
+            if (req.playback is not None and cfg.get('subtitle_epoch') == req.playback.context_epoch
+                    and subtitle_context.enabled_for(cfg, req.show_id, req.season, req.episode)):
+                subtitle_context.observe(db, req.show_id, req.season, req.episode, req.playback)
+    except Exception:
+        pass
+
+
 @app.post("/identify")
 def identify(req: IdentifyRequest):
     try:
@@ -340,6 +422,8 @@ def identify(req: IdentifyRequest):
         )
 
     index = indexes[req.show_id]
+    _observed_caption(req)
+    timed = timeline.context(db, req.show_id, req.season, req.episode, req.playback)
     show_row = db.get_show(req.show_id) or {}
     show_tmdb_id = show_row.get("tmdb_id")
     face_detections = recogniser.detect_faces(image)
@@ -396,8 +480,10 @@ def identify(req: IdentifyRequest):
         if char is None:
             continue
 
-        arc, as_of = _pick_arc(db, character_id, req.season, req.episode, req.progress)
+        arc, as_of = _pick_arc(db, character_id, req.season, req.episode, None)
         visibility = _visibility(char, req.season, req.episode, arc)
+        if character_id in timed['introduced']:
+            visibility = 'full'
         also_in = actor_credits.cached_also_in(db, char, show_tmdb_id)     # cache only, never the network
         if visibility == "hidden":
             hidden_by_shield += 1
@@ -409,12 +495,29 @@ def identify(req: IdentifyRequest):
             characters.append(limited)
             continue
 
+        with config_store.locked_config():
+            cfg = config_store.read_config(_CONFIG_PATH)
+            if (req.playback is not None and cfg.get('subtitle_epoch') == req.playback.context_epoch
+                    and subtitle_context.enabled_for(cfg,req.show_id,req.season,req.episode)):
+                timeline.remember_visual(char,req.season,req.episode,req.playback)
+        timed = timeline.context(db,req.show_id,req.season,req.episode,req.playback)
+
         result = _build_character_result(char, confidence, arc)
         if face_log[face_i]["p_correct"] is not None and abs(face_log[face_i]["score"] - confidence) < 1e-3:     # only when this IS the face's top-1
             result["calibrated_confidence"] = face_log[face_i]["p_correct"]
         result["as_of"] = as_of
         result["also_in"] = also_in
         result['recall'] = recall.for_character(db, char, req.season, req.episode)
+        result['saved_notes'] = recall.saved_notes_for_character(db, char, req.season, req.episode)
+        result['story_role'] = story_roles.for_character(db, char, req.season, req.episode)
+        result['relationship_summary'] = None
+        result['current_arc'] = (result['saved_notes'] or {}).get('current_arc')
+        result['last_seen_description'] = (result['saved_notes'] or {}).get('last_seen_description')
+        # A verified introduction unlocks only dated facts, not legacy metadata.
+        if not spoiler.is_met(char, req.season, req.episode, arc, None):
+            for field in ('status', 'arc_type', 'last_seen_season', 'last_seen_episode'):
+                result[field] = None
+        _attach_timed_story(result, char, req.season, req.episode, req.playback, timed)
         characters.append(result)
 
     # Hedged tier: faces that missed the cut-off narrowly. Same spoiler shield; name and actor only.
@@ -429,8 +532,8 @@ def identify(req: IdentifyRequest):
             char = db.get_character(cid)
             if char is None:
                 continue
-            arc, _ = _pick_arc(db, cid, req.season, req.episode, req.progress)
-            if _visibility(char, req.season, req.episode, arc) == "hidden":
+            arc, _ = _pick_arc(db, cid, req.season, req.episode, None)
+            if _visibility(char, req.season, req.episode, arc) == "hidden" and cid not in timed['introduced']:
                 continue
             claimed.add(cid)
             row = _limited_result(char, score)
@@ -463,7 +566,7 @@ def identify(req: IdentifyRequest):
                     "show_id": req.show_id, "season": req.season, "episode": req.episode, "progress": req.progress,
                     "capture_scope": "whole_display", "faces": eval_faces, "response": response,
                     "visible_character_ids": [c["character_id"] for c in db.get_show_characters(req.show_id)
-                        if _visibility(c, req.season, req.episode, _pick_arc(db, c["character_id"], req.season, req.episode, req.progress)[0]) != "hidden"],
+                        if _visibility(c, req.season, req.episode, _pick_arc(db, c["character_id"], req.season, req.episode, None)[0]) != "hidden"],
                     "thresholds": {"similarity": _SIMILARITY_THRESHOLD, "margin": _MIN_MARGIN, "possible_min": _POSSIBLE_MIN,
                                    "detector": _MIN_DET_SCORE},
                     "model": {"name": _MODEL_NAME, "det_size": [640, 640]},

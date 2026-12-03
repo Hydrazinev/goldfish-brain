@@ -9,6 +9,7 @@ let step = 0;               // welcome step
 let timers = [];            // intervals to clear on route change
 let watchingJob = false;    // user started (or is watching) a setup job
 let searchToken = 0;
+let libraryQuery = "";
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 function h(tag, props, ...kids) {
@@ -253,18 +254,63 @@ function viewJob() {
 }
 
 // ── library ─────────────────────────────────────────────────────────────────
+function notifyLibraryChanged() {
+  window.webkit?.messageHandlers?.libraryChanged?.postMessage("updated");
+}
+
+function confirmShowDeletion(show) {
+  return new Promise(resolve => {
+    const titleId = "delete-show-title";
+    let finished = false;
+    const dialog = h("dialog", {class: "confirm-dialog", "aria-labelledby": titleId});
+    const finish = value => {
+      if (finished) return;
+      finished = true;
+      dialog.close(); dialog.remove(); resolve(value);
+    };
+    const cancel = h("button", {type:"button", text:"Cancel", onclick:()=>finish(false)});
+    dialog.append(
+      h("h2", {id:titleId, text:`Delete ${show.show_name}?`}),
+      h("p", {text:"This removes its downloaded photos, face gallery, saved character notes and viewing position from this Mac. You can add the show again, but your edited notes will be gone."}),
+      h("p", {class:"help", text:"Evaluation captures and feedback are managed separately in Settings."}),
+      h("div", {class:"row wrap"}, cancel,
+        h("button", {type:"button",class:"danger",text:"Delete show",onclick:()=>finish(true)})));
+    dialog.addEventListener("cancel", event=>{event.preventDefault();finish(false);});
+    document.body.append(dialog); dialog.showModal(); cancel.focus();
+  });
+}
+
 function viewLibrary() {
-  clearTimers();   // a re-render must not stack another polling timer on top of the old one
-  // Strictly a boolean: null !== false made the poll below redraw the page every 2 s (and stack timers).
+  clearTimers();
   const running = !!(S.job && S.job.state === "running");
-  const cards = S.shows.map(s => showCard(s));
-  app.replaceChildren(h("div", { class: "stack" },
-    h("div", { class: "row spread wrap" }, h("div", {}, h("h1", { text: "Your shows" }),
-      h("p", { class: "muted", text: "Press ⌘⇧X while watching. Set where you are so spoilers stay hidden." })),
-      h("a", { class: "btn primary", href: "#/add", style: "text-decoration:none", text: "Add a show" })),
-    running && h("div", { class: "banner row spread" }, h("span", { text: "Setting up " + S.job.show_name + " — " + S.job.percent + "%" }), h("a", { href: "#/add", text: "View progress" })),
-    cards.length ? cards : h("div", { class: "card" }, h("p", { class: "muted", text: "No shows yet." }), h("a", { href: "#/add", text: "Add your first show" }))));
-  every(2000, async () => { const was = running; await refresh(); if (!!(S.job && S.job.state === "running") !== was) viewLibrary(); });
+  const signature = () => JSON.stringify([S.shows.map(s=>[s.show_id,s.show_name,s.current]),!!(S.job && S.job.state === "running")]);
+  const previousSignature = signature();
+  const cards = S.shows.map(s=>({show:s,node:showCard(s)}));
+  const search = h("input", {type:"search",id:"library-search",placeholder:"Search your shows…",value:libraryQuery,
+    autocomplete:"off","aria-label":"Search your shows"});
+  const count = h("span", {class:"help",role:"status"});
+  const empty = h("div", {class:"card",hidden:true},
+    h("p", {text:"No shows match your search."}),
+    h("button", {type:"button",class:"link",text:"Clear search",onclick:()=>{search.value="";filter();search.focus();}}));
+  const normalize = text => text.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase();
+  function filter() {
+    libraryQuery=search.value;
+    const query=normalize(libraryQuery.trim());let visible=0;
+    for(const card of cards){card.node.hidden=!normalize(card.show.show_name).includes(query);if(!card.node.hidden)visible++;}
+    empty.hidden=visible>0 || cards.length===0;
+    count.textContent=`${visible} of ${cards.length} shows`;
+  }
+  search.addEventListener("input",filter);
+  app.replaceChildren(h("div",{class:"stack"},
+    h("div",{class:"row spread wrap"},h("div",{},h("h1",{text:"Your shows"}),
+      h("p",{class:"muted",text:"Press ⌘⇧X while watching. Set where you are so spoilers stay hidden."})),
+      h("a",{class:"btn primary",href:"#/add",text:"Add a show"})),
+    cards.length>0 && h("div",{class:"library-search"},search,count),
+    running && h("div",{class:"banner row spread"},h("span",{text:"Setting up "+S.job.show_name+" — "+S.job.percent+"%"}),h("a",{href:"#/add",text:"View progress"})),
+    ...cards.map(c=>c.node),empty,
+    !cards.length && h("div",{class:"card"},h("p",{class:"muted",text:"No shows yet."}),h("a",{href:"#/add",text:"Add your first show"}))));
+  filter();
+  every(2000,async()=>{if(await refresh()){if((!routeName() || routeName()==="library") && signature()!==previousSignature)viewLibrary();}});
 }
 
 // The "N characters" list inside a library card: photo, actor, and whether story notes exist.
@@ -324,7 +370,50 @@ function noteEditor(spoilers, c, hooks) {
   });
   api("/characters/" + encodeURIComponent(c.character_id) + "/notes" + (spoilers ? "?all=1" : "")).then(r => {
     if (!r.ok) { root.replaceChildren(h("p", { class: "msg bad", text: r.data.message }), h("button", { type: "button", text: "Close", onclick: hooks.close })); return; }
-    root.replaceChildren(memory,...noteForm(c, r.data, hooks, spoilers));
+    root.replaceChildren(memory,storyRoleEditor(c),timelineEditor(c, spoilers),...noteForm(c, r.data, hooks, spoilers));
+  });
+  return root;
+}
+
+function storyRoleEditor(c) {
+  const root=h('section',{class:'card stack','aria-label':'Role in the story editor'},
+    h('h4',{text:'Role in the story'}),h('p',{class:'help',text:'Loading role…'}));
+  const path='/characters/'+encodeURIComponent(c.character_id)+'/story-role';
+  api(path).then(r=>{
+    if(!r.ok){root.replaceChildren(h('p',{class:'help',text:r.data.message||'Could not load role.'}));return;}
+    const saved=r.data.role,position=r.data.position;
+    const text=h('textarea',{rows:2,maxlength:160,required:false,'aria-label':'Role in the story',
+      placeholder:'Their job, purpose, or connection to the others — one short sentence.'});
+    text.value=saved?.text||'';
+    const season=h('input',{type:'number',min:1,max:50,required:true,'aria-label':'Role established season',
+      value:saved?.season||(position.episode>1?position.season:'')});
+    const episode=h('input',{type:'number',min:1,max:500,required:true,'aria-label':'Role established episode',
+      value:saved?.episode||(position.episode>1?position.episode-1:'')});
+    const message=h('p',{class:'msg',role:'status','aria-live':'polite'}),evidenceText=h('p',{class:'help'});
+    const evidence=h('details',{hidden:true},h('summary',{text:'Read supporting episode context'}),evidenceText);
+    const save=h('button',{type:'submit',text:'Save role'});
+    const suggest=h('button',{type:'button',text:'Suggest from summaries',onclick:async()=>{
+      suggest.disabled=true;save.disabled=true;message.className='msg';message.textContent='Looking for a role in completed-episode summaries…';
+      const result=await api(path+'/draft',{method:'POST'});
+      suggest.disabled=false;save.disabled=false;
+      if(!result.ok){message.className='msg bad';message.textContent=result.data.message||'Could not suggest a role.';return;}
+      const draft=result.data.draft;
+      if(!draft){message.textContent='The summaries do not state a supported role. You can write your own.';return;}
+      text.value=draft.text;season.value=draft.season;episode.value=draft.episode;
+      evidence.hidden=false;evidenceText.textContent=`Through S${draft.season}E${draft.episode}: ${draft.quote}`;
+      message.textContent='Draft only. Check the role and its episode, then Save role if it is right.';
+    }});
+    const form=h('form',{class:'stack',onsubmit:async event=>{
+      event.preventDefault();save.disabled=true;suggest.disabled=true;message.className='msg';message.textContent='Saving…';
+      const result=await api(path,{method:'PUT',body:{text:text.value,season:Number(season.value),episode:Number(episode.value)}});
+      save.disabled=false;suggest.disabled=false;
+      message.className=result.ok?'msg ok':'msg bad';
+      message.textContent=result.ok?'✓ Role saved. It will appear on the next confident or confirmed card.':result.data.message||'Could not save role.';
+    }},text,h('div',{class:'row wrap'},h('span',{text:'Established by'}),season,episode),
+      h('p',{class:'help',text:'Use only facts known by that completed episode. The role stays hidden at earlier positions. Clear and save to hide it from this point onward.'}),
+      h('div',{class:'row wrap'},save,suggest),
+      h('p',{class:'help',text:'Suggest uses your Claude API credit and completed-episode context only. No screenshot is sent. Review the role and its sources before saving.'}),evidence,message);
+    root.replaceChildren(h('h4',{text:'Role in the story'}),form);
   });
   return root;
 }
@@ -391,6 +480,16 @@ function noteForm(c, data, hooks, spoilers) {
 }
 
 function showCard(s) {
+  const remove = h("button", {type:"button",class:"link danger-text",text:"Delete show",
+    "aria-label":"Delete "+s.show_name,onclick:async()=>{
+      if(!(await confirmShowDeletion(s))){remove.focus();return;}
+      remove.disabled=true;
+      const r=await api("/shows/"+encodeURIComponent(s.show_id),{method:"DELETE",body:{confirmation:s.show_id}});
+      if(!r.ok){remove.disabled=false;toast(r.data.message||"Could not delete show.");remove.focus();return;}
+      notifyLibraryChanged();
+      await refresh();viewLibrary();
+      toast(r.data.cleanup_pending ? "Show removed; some downloaded files still need cleanup." : s.show_name+" deleted");
+    }});
   const panel = h("div", { class: "chars", hidden: true });
   let loaded = false;
   const toggle = h("button", { class: "link chars-toggle", "aria-expanded": "false", text: s.total_characters + " characters ▸" });
@@ -449,7 +548,7 @@ function showCard(s) {
                   : h("button", { text: "Use this show", onclick: async () => { await api("/shows/select", { method: "POST", body: { show_id: s.show_id } }); await refresh(); viewLibrary(); } })),
       h("div", { class: "row wrap" }, mk("Season", "season"), mk("Episode", "episode"),
         h("a", { class: "btn map-link", href: "#/map/" + encodeURIComponent(s.show_id), text: "Relationship map" })),
-      panel));
+      panel, h("div",{class:"show-actions"},remove)));
 }
 
 // ── relationship map ────────────────────────────────────────────────────────
@@ -637,7 +736,7 @@ async function viewSettings() {
   drawKeys();
   const perm = (await api("/permissions")).data;
   app.replaceChildren(h("div", { class: "stack" }, h("h1", { text: "Settings" }),
-    keysHost, privacySettingsCard(), evalSettingsCard(),
+    keysHost, privacySettingsCard(), subtitleSettingsCard(), evalSettingsCard(),
     h("div", { class: "card stack" }, h("h2", { text: "Permissions" }),
       h("div", { class: "row spread" }, h("div", {}, h("strong", { text: "Screen Recording" }), h("div", { class: "help", text: "Needed to identify characters. After turning it on, quit and reopen Goldfish Brain." })),
         perm.screen_recording === true ? h("span", { class: "pill ok", text: "✓ Allowed" })
@@ -650,6 +749,77 @@ async function viewSettings() {
       h("label", { class: "check", for: "b-only" }, f.only, h("span", {}, h("strong", { text: "Share only my Netflix window in Chrome" }), h("div", { class: "help", text: "Recommended. Bring Netflix playback to the front in Chrome. The browser toolbar and tab titles are included; use a separate Netflix window for privacy. Turning this off allows the whole display to be sent." }))),
       h("label", { class: "check", for: "b-ack" }, f.ack, h("span", {}, h("strong", { text: "I understand Ask and React send a screenshot to Anthropic (Claude)" }), h("div", { class: "help", text: "Only when you press the key: a screenshot of your Chrome window (the whole display if you turned the option above off) goes to Anthropic with your question." }))),
       h("div", { class: "row" }, save), msg)));
+}
+
+function subtitleSettingsCard() {
+  const host=h('section',{class:'card stack','aria-label':'Subtitle context settings'});
+  const draw=async()=>{
+    const r=await api('/subtitles/settings');
+    if(!r.ok){host.replaceChildren(h('p',{text:'Could not load subtitle settings.'}));return;}
+    const collect=h('input',{type:'checkbox',id:'subtitle-context',checked:r.data.enabled});
+    const generate=h('input',{type:'checkbox',id:'subtitle-ai',checked:r.data.generate_notes});
+    const msg=h('p',{class:'msg',role:'status'});
+    const save=h('button',{type:'button',text:'Save subtitle settings',onclick:async()=>{
+      save.disabled=true;
+      const result=await api('/subtitles/settings',{method:'POST',body:{enabled:collect.checked,generate_notes:generate.checked}});
+      save.disabled=false;msg.textContent=result.ok?'Subtitle settings saved.':result.data.message;
+    }});
+    const remove=h('button',{type:'button',text:'Delete subtitle data',onclick:()=>{
+      const dialog=h('dialog',{class:'confirm-dialog','aria-label':'Delete subtitle data'});
+      const close=()=>{dialog.close();dialog.remove();};
+      const cancel=h('button',{type:'button',text:'Cancel',onclick:close});
+      dialog.append(h('h2',{text:'Delete subtitle data?'}),
+        h('p',{text:'This turns collection off and deletes locally observed dialogue and notes generated from it. Your existing character notes and verified markers are kept.'}),
+        h('div',{class:'row wrap'},cancel,h('button',{type:'button',class:'danger',text:'Delete subtitle data',onclick:async()=>{
+          const result=await api('/subtitles/delete',{method:'POST',body:{confirmation:'DELETE'}});
+          close();if(result.ok)draw();else msg.textContent=result.data.message;
+        }})));
+      dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+      document.body.append(dialog);dialog.showModal();cancel.focus();
+    }});
+    host.replaceChildren(h('h2',{text:'Live subtitle context'}),
+      h('label',{class:'check',for:'subtitle-context'},collect,'Remember Netflix dialogue I have watched'),
+      h('p',{class:'help',text:'After Identify, Ask or React confirms the episode, the app reads visible subtitles while this Netflix video stays open. Only observed dialogue is stored locally. A new video needs another shortcut press. No earlier transcript is downloaded, and missed lines cannot be recovered. Works with every show in your library, including shows you add later.'}),
+      h('label',{class:'check',for:'subtitle-ai'},generate,'Generate current-situation notes with Claude (uses API credit)'),
+      h('p',{class:'help',text:'When both options are on, already-watched subtitle text and prior character context go to Anthropic, without screenshots, at most once every 3 minutes while new dialogue arrives. Notes are AI-generated and may be incomplete or inaccurate. Dialogue without enough evidence stays blank. Ask and React also use this observed dialogue when you press their shortcut.'}),
+      h('p',{class:'help',text:`${r.data.stored_lines} dialogue lines stored. Rewinding hides later context again. Existing episode notes are kept separately.`}),
+      h('div',{class:'row wrap'},save,remove),msg);
+  };
+  draw();return host;
+}
+
+function timelineEditor(c, spoilers) {
+  const host=h('details',{class:'card stack'},h('summary',{text:'Verified scene markers'}));
+  const list=h('div',{class:'stack'}),msg=h('p',{class:'msg',role:'status'});
+  const base='/characters/'+encodeURIComponent(c.character_id)+'/timeline';
+  const load=async()=>{
+    const r=await api(base+(spoilers?'?all=1':''));
+    if(!r.ok){list.replaceChildren(h('p',{class:'help',text:r.data.message}));return;}
+    list.replaceChildren(...r.data.events.map(e=>h('p',{text:`S${e.season}E${e.episode} · ${Math.floor(e.reveal_at/60)}:${String(Math.floor(e.reveal_at%60)).padStart(2,'0')} — ${e.text}`})));
+  };
+  const fields={
+    season:h('input',{type:'number',min:1,max:50,value:1,'aria-label':'Marker season'}),
+    episode:h('input',{type:'number',min:1,max:500,value:1,'aria-label':'Marker episode'}),
+    watch_id:h('input',{type:'text',inputmode:'numeric','aria-label':'Netflix video ID',placeholder:'Netflix /watch/ ID'}),
+    duration:h('input',{type:'number',min:1,max:86400,'aria-label':'Video duration in seconds'}),
+    reveal_at:h('input',{type:'number',min:0,'aria-label':'Reveal time in seconds'}),
+    text:h('textarea',{maxlength:300,rows:3,'aria-label':'Verified scene fact'}),
+    introduces:h('input',{type:'checkbox',id:'marker-intro-'+c.character_id}),
+    verified:h('input',{type:'checkbox',id:'marker-verified-'+c.character_id})};
+  const save=h('button',{type:'button',text:'Save verified marker',onclick:async()=>{
+    save.disabled=true;
+    const body={character_ids:[c.character_id]};
+    for(const [key,input] of Object.entries(fields))body[key]=input.type==='checkbox'?input.checked
+      :['season','episode','duration','reveal_at'].includes(key)?(input.value.trim()?Number(input.value):null):input.value;
+    const r=await api(base,{method:'POST',body});save.disabled=false;
+    msg.textContent=r.ok?'Verified marker saved. Identify again to reload the card.':r.data.message;
+    if(r.ok)load();
+  }});
+  host.append(h('p',{class:'help',text:'Use a real, checked timestamp for facts a subtitle cannot establish. Markers never unlock an entire episode’s notes. Current and future markers are hidden here unless you chose Show them (spoilers).'}),list,
+    ...Object.entries({season:'Season',episode:'Episode',watch_id:'Netflix video ID',duration:'Full video duration (seconds)',reveal_at:'Reveal time (seconds)',text:'What has been established?'}).map(([key,label])=>h('label',{class:'field'},label,fields[key])),
+    h('label',{class:'check',for:fields.introduces.id},fields.introduces,'This is the character’s introduction'),
+    h('label',{class:'check',for:fields.verified.id},fields.verified,'I checked this fact and timestamp in this video'),save,msg);
+  load();return host;
 }
 
 function privacySettingsCard() {

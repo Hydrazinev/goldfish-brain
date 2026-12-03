@@ -74,6 +74,14 @@ def test_missing_capture_is_fine():
     assert _lines(d)[0].get("image") is None
 
 
+def test_correct_keeps_identity_and_never_saves_an_image():
+    d,c=_env(capture=True)
+    assert _post(c,kind='ok',character_id='marie').status_code==200
+    row=_lines(d)[0]
+    assert row['kind']=='ok' and row['character_id']=='marie' and row['image'] is None
+    assert not list((d/'feedback').glob('*.jpg'))
+
+
 @pytest.mark.parametrize("over", [{"kind": "bogus"}, {"note": "x" * 301}, {"show_id": ""}])
 def test_invalid_feedback_rejected(over):
     d, c = _env()

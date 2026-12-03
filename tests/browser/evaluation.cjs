@@ -21,7 +21,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',r=>r.request().url().startsWith(origin+'/')?r.continue():r.abort());
   await page.goto(origin+'/ui/#/library');
-  await page.getByRole('button',{name:/characters/i}).click();
+  await page.getByRole('button',{name:/characters/i}).first().click();
   await page.getByRole('button',{name:/Mara Ellis/}).click();
   const memory=page.getByRole('region',{name:'Sourced reminders'});
   await memory.getByText('Mara arrives at the station.',{exact:true}).waitFor();

@@ -12,10 +12,18 @@ import json
 import os
 import tempfile
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Optional
 
 _LOCK = threading.RLock()
+
+
+@contextmanager
+def locked_config():
+    """Coordinate a config update with another local store; update_config remains the writer."""
+    with _LOCK:
+        yield
 
 
 class ConfigUnreadable(RuntimeError):

@@ -15,6 +15,8 @@ Website (interactive demo, no install needed): https://goldfish-brain.vercel.app
 - **⌘⇧R, React.** Your chosen "watch buddy" personality gives a one-line take on the scene. On demand only, never on a timer.
 - **Spoiler shield.** Characters who first appear later are hidden; notes describe each person as of the start of your episode.
 - Reads your episode from your Netflix tab in Chrome, per-show library, relationship map, your own editable notes, add any show.
+- **Library search and deletion.** Filter your installed shows as you type. Delete a show after a named confirmation to remove its local gallery, notes and viewing position; evaluation captures and feedback stay under their separate Settings controls.
+- **Role in the story.** A short, episode-dated job, connection or purpose above Current situation. Claude can summarise completed-episode context with a separate AI check; edit or request a suggestion in Library. Roles hide on rewinds before their context, and unsupported identities stay blank.
 
 ## Install
 
@@ -39,7 +41,8 @@ src/      Python engine (FastAPI, localhost:8000): InsightFace buffalo_l + FAISS
           TMDB client, Claude calls (one module, src/llm.py), spoiler logic (src/spoiler.py, server.py)
 src/ui/   Web UI shown inside the app (library, add a show, settings, relationship map)
 site/     The website (static, Vercel)
-tests/    pytest (488) · mac/GoldfishBrainTests (420 Swift tests)
+tests/    pytest (679) · mac/GoldfishBrainTests (449 Swift tests)
+experiments/encoder/  Isolated encoder research (23 tests; separate training environment)
 ```
 
 **Flow for ⌘⇧X:** hotkey → capture → engine `/identify` (detect faces, FAISS search, one-to-one assignment so two faces cannot claim one character) → spoiler filter → card.
@@ -47,16 +50,28 @@ tests/    pytest (488) · mac/GoldfishBrainTests (420 Swift tests)
 ## Decisions worth discussing
 
 - **Native shell + Python engine.** The OS-level parts (hotkeys, screen capture, non-activating panels over full-screen video) need Swift; the ML stack is Python. The app supervises the engine and reclaims orphans after crashes.
-- **Spoilers are a boundary, not a filter on output.** Every text the model or the viewer sees is built only from data at or before the viewer's position: notes "as of the start of the episode", TMDB summaries of earlier episodes only, bios redacted of later characters, current-episode debuts hidden until late playback. A separate audit found and fixed three leaks in this design.
+- **Spoilers are a boundary, not a filter on output.** Untimed notes and summaries stay before the current episode, even at 99% playback. Verified scene markers and opt-in observed-subtitle context use capture-bound video/seconds checks. Current-episode introductions need eligible dated evidence; no biography or whole episode arc unlocks with one introduction. AI notes and recognition can still be wrong.
 - **Privacy by construction.** Face matching never leaves the Mac. Ask and React default to a verified Netflix window after explicit consent and a key press; whole-display sharing requires turning window-only protection off. Diagnostic screenshot retention is off by default. Keys live in the macOS Keychain. Quitting stops everything.
 - **Thread safety.** SQLite connections are per-thread after a shared connection crashed the engine under concurrent requests.
 - **Small details that matter at 3 a.m. on the sofa.** Instant "Looking…" card, press-again/Esc/click-away to dismiss, auto-fade that pauses on hover, a "Spoiler-safe up to S2E4" caption.
 
 ## Remembering the story
 
-The card’s Previously and Connections sections quote stored episode summaries, with an episode/source reference. They use completed episodes only, leave unsupported details blank, and make no extra Claude calls. A shared summary is labelled shared context, never an inferred friendship or family relationship. Existing notes remain in Library. Refreshing sources does not overwrite your edits. See [source rules, refresh commands and human review](docs/SOURCED_REMINDERS.md). This improves traceability; real factual accuracy has not been benchmarked.
+The card keeps Current situation below the photo. The back shows distinct previous events, with more existing history under More context; repeated summaries appear once with the names they mention. Episode notes use completed episodes only; verified timed events can add earlier context from the current episode. Provenance stays on hover. Untimed biographies stay in Library, and original notes are not rewritten. Optional live subtitle context collects only observed dialogue and can generate text-only Claude notes in the background with separate consent and API cost. It works for all library shows as you watch, including new additions; it cannot reconstruct missed dialogue. See [timing and limitations](docs/TIMED_CONTEXT.md) and [source rules](docs/SOURCED_REMINDERS.md). AI notes can be inaccurate; real factual accuracy has not been benchmarked.
 
 ## Accuracy, honestly
+
+[Archived research workflow](docs/ENCODER_AUTOMATION.md) (automation cancelled; capture off): bounded control/stress training,
+validation-only score/margin selection, a human-labelled scene-data queue and reserved future test
+episodes. A first historical 50-crop development comparison recovered 10 additional correct accepts
+with the same one wrong accept; this is a provisional rejection-rule result, not an encoder gain
+or a new production benchmark. Production matching stays unchanged.
+
+Separate encoder fine-tuning pilot: trained the existing ArcFace embedding layers with PyTorch/MPS
+for 7 epochs (20 maximum), with actor-disjoint fine-tuning/development data and saved learning curves.
+The small, previously examined 50-face development comparison showed identical acceptance decisions,
+so the original app encoder was retained. This is selected-layer fine-tuning, not a from-scratch
+model or an untouched accuracy benchmark. [Configuration, results and reproduction](docs/ENCODER_FINE_TUNING.md).
 
 Measured on synthetic frames (cast photos pasted into 1920×1080 frames, the test photo left out of the gallery), **not** real streaming frames. Details and method: [docs/ACCURACY.md](docs/ACCURACY.md).
 
@@ -91,3 +106,5 @@ Identify processes the display locally; debug/feedback screenshot retention is o
 ## License
 
 Code: [MIT](LICENSE).
+
+A separate [real-label verifier pilot](docs/VERIFIER_PILOT.md) trains a logistic classifier on frozen face-match scores. It is experimental and is not used by the running recognizer.

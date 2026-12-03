@@ -2,6 +2,8 @@
 and exposes a plain-language status for the UI."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+
 import os
 import signal
 import subprocess
@@ -49,6 +51,16 @@ class ShowSetupRunner:
         self._facts: dict = {}
 
     # ── public API ──────────────────────────────────────────────────────────
+
+    @contextmanager
+    def idle_for_delete(self, show_id: str):
+        """Exclude setup/start races while deleting; running jobs must finish/cancel first."""
+        with self._lock:
+            if self._job and self._job['state'] == 'running':
+                raise JobBusy('Wait for the current setup to finish or cancel before deleting a show.')
+            yield
+            if self._job and self._job.get('show_id') == show_id:
+                self._job = None
 
     def status(self) -> Optional[dict]:
         with self._lock:

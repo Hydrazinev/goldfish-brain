@@ -50,6 +50,26 @@ def test_first_episode_has_no_earlier_context(library):
     assert result['previously']==[] and result['connections']==[]
 
 
+def test_saved_fallback_is_labelled_and_uses_prior_episode_only(library):
+    library.add_character_arc('maya',1,3,status='alive',current_arc='Current episode secret')
+    result=recall.saved_notes_for_character(library,library.get_character('maya'),1,3)
+    assert result['current_arc']=='Legacy AI claim'
+    assert result['origin']=='ai' and result['policy']=='completed_episodes_only'
+    assert 'secret' not in str(result)
+
+
+def test_saved_fallback_drops_hidden_two_letter_names(library):
+    library.add_character('al','fixture','Al Grant',first_season=1,first_episode=5)
+    library.replace_user_arcs('maya',[{'season':1,'episode':1,'current_arc':'Maya meets Al at the station.'}],'')
+    assert recall.saved_notes_for_character(library,library.get_character('maya'),1,3) is None
+
+
+def test_saved_fallback_labels_user_text_honestly(library):
+    library.replace_user_arcs('maya',[{'season':1,'episode':1,'current_arc':'Maya leaves the station.'}],'My background note')
+    result=recall.saved_notes_for_character(library,library.get_character('maya'),1,3)
+    assert result['origin']=='user' and result['current_arc']=='Maya leaves the station.'
+
+
 def test_shared_context_never_invents_a_relationship_label(library):
     library.store_episode_sources('fixture',GUIDE)
     result=recall.for_character(library,library.get_character('maya'),1,2)
@@ -58,6 +78,90 @@ def test_shared_context_never_invents_a_relationship_label(library):
     assert link['context']['quote']==GUIDE[0]['overview']
     assert link['label']=='Shared episode context'
     assert 'brother' not in str(result) and 'friend' not in str(result)
+
+
+def test_recall_returns_distinct_past_episodes_without_repeating_provider_text(library):
+    guide=GUIDE+[
+        {'season':1,'episode':4,'overview':GUIDE[1]['overview']},
+        {'season':1,'episode':5,'overview':'Maya finally opens the bag.'},
+    ]
+    library.store_episode_sources('fixture',guide)
+    result=recall.for_character(library,library.get_character('maya'),1,5)
+    assert [p['episode'] for p in result['previously']]==[4,3,1]
+    assert len({p['quote'] for p in result['previously']})==3
+    assert 'finally opens' not in str(result)
+
+
+def test_saved_history_reads_existing_safe_notes_without_changing_database(library):
+    library.add_character_arc('maya',1,2,current_arc='Maya searches the station.',
+        last_seen_description='Maya leaves a message for Alex.')
+    library.add_character_arc('maya',1,3,current_arc='Maya returns home.',
+        last_seen_description='Maya closes the shop.')
+    library.add_character_arc('maya',1,4,current_arc='Unseen current episode secret')
+    before=list(library._conn.iterdump())
+    result=recall.saved_notes_for_character(library,library.get_character('maya'),1,4)
+    assert result['current_arc']=='Maya returns home.'
+    assert result['history'][0]['text']=='Maya searches the station.'
+    assert [r['episode'] for r in result['history']]==[2,1]
+    assert 'Unseen current' not in str(result)
+    assert list(library._conn.iterdump())==before
+
+
+def test_history_filters_hidden_names_hindsight_and_duplicate_notes(library):
+    library.add_character_arc('maya',1,2,current_arc='Maya meets Ben at the station.')
+    library.add_character_arc('maya',1,3,current_arc='Maya will later reveal the truth.')
+    library.add_character_arc('maya',1,4,current_arc='Legacy AI claim')
+    result=recall.saved_notes_for_character(library,library.get_character('maya'),1,5)
+    assert result['history']==[]
+    assert 'Ben' not in str(result) and 'reveal' not in str(result)
+
+
+def test_history_keeps_user_provenance_and_handles_season_boundary(library):
+    library.replace_user_arcs('maya',[
+        {'season':1,'episode':8,'current_arc':'Maya opens the station.'},
+        {'season':1,'episode':9,'current_arc':'Maya closes the station.'},
+    ],'Untimed global biography must never appear')
+    result=recall.saved_notes_for_character(library,library.get_character('maya'),2,1)
+    assert (result['season'],result['episode'])==(1,9)
+    assert result['history'][0]=={'text':'Maya opens the station.','season':1,'episode':8,'origin':'user'}
+    assert result['history'][1]['origin']=='ai'   # existing generated rows remain intact too
+    assert result['origin']=='user'
+    assert 'Untimed' not in str(result)
+
+
+def test_episode_recap_can_give_context_without_claiming_a_character_interaction(library):
+    overview='Alex returns to the station while the shop remains closed.'
+    library.store_episode_sources('fixture',[{**GUIDE[1],'overview':overview}])
+    result=recall.for_character(library,library.get_character('maya'),1,3)
+    assert result['previously']==[] and result['connections']==[]
+    assert result['episode_context']['quote']==overview
+    assert result['episode_context']['episode']==2
+    assert result['status']=='available'
+    assert result['episode_context']['source_sha256']==recall.digest(overview)
+
+
+def test_episode_recap_still_rejects_current_episode_hidden_names_and_hindsight(library):
+    library.store_episode_sources('fixture',[
+        {**GUIDE[0],'overview':'Alex will later open the shop.'},
+        {**GUIDE[1],'overview':'Alex meets Ben at the station.'},
+        {**GUIDE[2],'overview':'The unseen current episode event.'},
+    ])
+    assert recall.for_character(library,library.get_character('maya'),1,3)['episode_context'] is None
+
+
+def test_history_uses_narrative_context_instead_of_quoted_dialogue(library):
+    library.add_character_arc('maya',1,2,current_arc='Maya searches the station after losing the bag.',
+        last_seen_description="Told Alex, 'We need to be careful.'")
+    library.add_character_arc('maya',1,3,current_arc='Maya returns home.')
+    result=recall.saved_notes_for_character(library,library.get_character('maya'),1,4)
+    assert result['history'][0]['text']=='Maya searches the station after losing the bag.'
+    assert 'careful' not in str(result['history'])
+    assert library.get_character_arc('maya',1,2)['last_seen_description']=="Told Alex, 'We need to be careful.'"
+
+
+@pytest.mark.parametrize('text',["Told Alex, 'Be careful.'",'Said nothing.', 'Maya says, “Go home.”'])
+def test_dialogue_fragments_are_not_recap_text(text):
+    assert recall.is_dialogue_fragment(text)
 
 
 @pytest.mark.parametrize('name',['Ben','Al','Bo'])
@@ -159,6 +263,8 @@ def test_bad_source_hash_or_missing_name_never_becomes_a_reminder(library):
 def test_identify_includes_grounded_recall_but_possible_matches_get_none(library,monkeypatch):
     import server
     library.store_episode_sources('fixture',GUIDE)
+    library.save_story_role('maya',1,1,'Station doctor.')
+    library.save_story_role('maya',1,3,'Unseen new role.')
     monkeypatch.setattr(server,'db',library,raising=False)
     class Recogniser:
         def detect_faces(self,image): return [(None,[0,0,8,8],SimpleNamespace(det_score=.99))]
@@ -174,6 +280,9 @@ def test_identify_includes_grounded_recall_but_possible_matches_get_none(library
     client=TestClient(server.app,base_url='http://127.0.0.1:8000')
     card=client.post('/identify',json=request).json()['characters'][0]
     assert card['recall']['previously'][0]['episode']==2   # even at 99%, the current summary stays hidden
+    assert card['story_role']['text']=='Station doctor.'
     index.score=.45
     card=client.post('/identify',json=request).json()['characters'][0]
     assert card['possible'] and card.get('recall') is None
+    assert card.get('saved_notes') is None
+    assert card.get('story_role') is None

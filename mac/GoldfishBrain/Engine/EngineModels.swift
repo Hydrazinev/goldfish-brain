@@ -22,14 +22,125 @@ struct CharacterCard: Decodable, Identifiable, Equatable {
     let limited: Bool?
     /// True for a weaker match (below the normal cut-off): show it hedged, name and actor only.
     var possible: Bool? = nil
+    /// Explicit user confirmation for this captured card; never changes the similarity score.
+    var identityConfirmed: Bool? = nil
     /// "start" when the story text describes the start of this episode (no playback progress was sent).
     var asOf: String? = nil
     /// The actor's other well-known work ("Better Call Saul (2015)"); empty or absent until the engine has cached it.
     var alsoIn: [String]? = nil
     /// Exact episode-summary passages, selected only from completed episodes.
     var recall: SourcedRecall? = nil
+    var savedNotes: SavedStoryNotes? = nil
+    var storyRole: StoryRole? = nil
+    var timeline: VerifiedTimeline? = nil
+    var subtitleNote: SubtitleStoryNote? = nil
+    var notesStatus: String? = nil
 
     var id: String { characterId }
+
+    var reminderRole: StoryRole? {
+        guard limited != true, possible != true, let storyRole, storyRole.isUsable else { return nil }
+        return storyRole
+    }
+
+    /// Only use redacted, episode-bounded notes. Legacy biography/arc fields are not a safe fallback.
+    var reminderNotes: SavedStoryNotes? {
+        guard limited != true, possible != true, let savedNotes, savedNotes.isUsable else { return nil }
+        return savedNotes
+    }
+
+    var reminderPassage: SourcedPassage? {
+        reminderPassages.first
+    }
+
+    var reminderPassages: [SourcedPassage] {
+        guard limited != true, possible != true else { return [] }
+        return recall?.passages ?? []
+    }
+
+    var reminderEpisodeRecap: SourcedPassage? {
+        guard limited != true, possible != true else { return nil }
+        return recall?.episodeRecap
+    }
+
+    var reminderConnections: [RecallConnection] {
+        guard limited != true, possible != true else { return [] }
+        return recall?.visibleConnections ?? []
+    }
+
+    var reminderTimeline: [VerifiedTimeline.Event] {
+        guard limited != true, possible != true, timeline?.policy == "verified_timeline" else { return [] }
+        return (timeline?.events ?? []).filter(\.isUsable)
+    }
+    var reminderSubtitleNote: SubtitleStoryNote? {
+        guard limited != true, possible != true, let subtitleNote, subtitleNote.isUsable else { return nil }
+        return subtitleNote
+    }
+    var reminderSummary: String? {
+        if reminderNotes?.origin == "user", let text = reminderNotes?.situation { return text }
+        return reminderTimeline.last(where: \.currentEpisode)?.text ?? reminderSubtitleNote?.text
+            ?? reminderNotes?.situation ?? reminderTimeline.last?.text ?? reminderPassage?.quote
+    }
+    var summaryIsCurrentSituation: Bool {
+        reminderNotes?.situation != nil || reminderSubtitleNote != nil
+            || reminderTimeline.contains(where: \.currentEpisode)
+    }
+    var summaryProvenance: String {
+        if reminderNotes?.origin == "user", reminderNotes?.situation != nil { return reminderNotes!.provenance }
+        if let event = reminderTimeline.last(where: \.currentEpisode) {
+            return "Verified event at \(event.citation)."
+        }
+        if let note = reminderSubtitleNote {
+            return "Generated with AI from observed subtitles through \(note.citation); may be incomplete or inaccurate."
+        }
+        return reminderNotes?.provenance ?? "Episode-summary excerpt from an earlier episode."
+    }
+}
+
+struct VerifiedTimeline: Decodable, Equatable {
+    let policy: String
+    let events: [Event]
+    struct Event: Decodable, Equatable {
+        let eventId: String
+        let text: String
+        let season: Int
+        let episode: Int
+        let revealAt: Double
+        let currentEpisode: Bool
+        var isUsable: Bool { season > 0 && episode > 0 && revealAt.isFinite && revealAt >= 0
+            && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.count <= 300 }
+        var citation: String { "S\(season)E\(episode) · " + String(format: "%d:%02d", Int(revealAt)/60, Int(revealAt)%60) }
+    }
+}
+
+struct SubtitleStoryNote: Decodable, Equatable {
+    let text: String
+    let season: Int
+    let episode: Int
+    let revealAt: Double
+    let origin: String
+    let policy: String
+    let currentEpisode: Bool
+    var isUsable: Bool { policy == "observed_subtitles" && origin == "ai" && season > 0 && episode > 0
+        && revealAt.isFinite && revealAt >= 0 && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        && text.count <= 300 }
+    var citation: String { "S\(season)E\(episode) · " + String(format: "%d:%02d", Int(revealAt)/60, Int(revealAt)%60) }
+}
+
+struct StoryRole: Decodable, Equatable {
+    let text: String
+    let season: Int
+    let episode: Int
+    let origin: String
+    let policy: String
+    var isUsable: Bool {
+        policy == "completed_episodes_only" && ["user", "ai"].contains(origin) && season > 0 && episode > 0
+            && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.count <= 160
+    }
+    var provenance: String {
+        origin == "user" ? "Your saved role, established by S\(season)E\(episode)."
+            : "Based on completed-episode sources with AI, through S\(season)E\(episode). May be incomplete or inaccurate."
+    }
 }
 
 struct IdentifyResponse: Decodable, Equatable {
@@ -67,6 +178,43 @@ struct SourcedPassage: Decodable, Equatable {
     }
 }
 
+struct SavedStoryNotes: Decodable, Equatable {
+    let relationshipSummary: String?
+    let currentArc: String?
+    let lastSeenDescription: String?
+    let season: Int?
+    let episode: Int?
+    let origin: String
+    let policy: String
+    var history: [SavedStoryMoment]? = nil
+    var isUsable: Bool {
+        policy == "completed_episodes_only" && ["ai","user","mixed"].contains(origin)
+            && ([currentArc,lastSeenDescription].contains { !($0?.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty ?? true) }
+                || (history ?? []).contains(where: \.isUsable))
+    }
+    var situation: String? {
+        guard let text = currentArc?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
+    }
+    /// Available on hover, rather than taking space away from the story.
+    var provenance: String {
+        let source = origin == "user" ? "Your saved note." : "Saved note generated with AI; may be inaccurate."
+        guard let season, let episode else { return source }
+        return "\(source) Through S\(season)E\(episode); excludes the episode you are watching."
+    }
+}
+
+struct SavedStoryMoment: Decodable, Equatable {
+    let text: String
+    let season: Int
+    let episode: Int
+    let origin: String
+    var isUsable: Bool {
+        season > 0 && episode > 0 && ["ai", "user"].contains(origin)
+            && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 struct RecallConnection: Decodable, Equatable, Identifiable {
     let characterId: String
     let name: String
@@ -80,8 +228,16 @@ struct SourcedRecall: Decodable, Equatable {
     let connections: [RecallConnection]
     let policy: String
     let status: String
+    var episodeContext: SourcedPassage? = nil
+    var episodeRecap: SourcedPassage? {
+        guard policy == "completed_episodes_only", let episodeContext, episodeContext.isUsable else { return nil }
+        return episodeContext
+    }
     var passage: SourcedPassage? {
-        policy == "completed_episodes_only" ? previously.first(where: \.isUsable) : nil
+        passages.first
+    }
+    var passages: [SourcedPassage] {
+        policy == "completed_episodes_only" ? Array(previously.filter(\.isUsable).prefix(3)) : []
     }
     var visibleConnections: [RecallConnection] {
         guard policy == "completed_episodes_only" else { return [] }
@@ -119,6 +275,9 @@ struct EngineState: Decodable, Equatable {
     var evalMode: Bool? = nil
     /// Settings → Watch Buddy "share only my Chrome window"; nil (older engine) means yes.
     var shareOnlyWindow: Bool? = nil
+    var subtitleContext: Bool? = nil
+    var subtitleAi: Bool? = nil
+    var subtitleEpoch: String? = nil
 }
 
 enum EngineError: Error, Equatable {

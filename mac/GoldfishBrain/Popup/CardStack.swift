@@ -39,6 +39,13 @@ struct CardStack: Equatable {
 
     mutating func flip() { isFlipped.toggle() }
 
+    /// Replace only this captured result; retain face order, selected face and flip state.
+    mutating func replace(_ card: CharacterCard) -> Bool {
+        guard let index = cards.firstIndex(where: { $0.characterId == card.characterId }) else { return false }
+        cards[index] = card
+        return true
+    }
+
     mutating func next() {
         guard count > 1 else { return }
         topIndex = (topIndex + 1) % count

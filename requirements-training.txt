@@ -1,0 +1,8 @@
+# Separate from the app environment. Python 3.11, macOS arm64 pilot.
+torch==2.8.0
+onnx==1.16.2
+onnxruntime==1.23.2
+numpy==1.26.4
+opencv-python==4.11.0.86
+matplotlib==3.9.4
+pytest==8.4.2

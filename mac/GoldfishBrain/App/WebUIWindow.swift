@@ -3,7 +3,7 @@ import WebKit
 
 /// The engine's web UI (library, add a show, settings) in a plain window.
 @MainActor
-final class WebUIWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
+final class WebUIWindow: NSObject, WKNavigationDelegate, NSWindowDelegate, WKScriptMessageHandler {
     nonisolated static let base = "http://127.0.0.1:8000/ui/"
 
     nonisolated static func url(route: String) -> URL {
@@ -13,6 +13,7 @@ final class WebUIWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
 
     private var window: NSWindow?
     private var webView: WKWebView?
+    var onLibraryChanged: (() -> Void)?
 
     func open(route: String) {
         EditMenu.install()   // ⌘V etc. only reach the web view through a main menu
@@ -27,7 +28,9 @@ final class WebUIWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
             show(window)
             return
         }
-        let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 980, height: 760), configuration: WKWebViewConfiguration())
+        let configuration = WKWebViewConfiguration()
+        configuration.userContentController.add(self, name: "libraryChanged")
+        let web = WKWebView(frame: NSRect(x: 0, y: 0, width: 980, height: 760), configuration: configuration)
         web.navigationDelegate = self
         // The web view kept an old copy of the UI after it was rebuilt: start from a clean cache.
         WKWebsiteDataStore.default().removeData(
@@ -64,6 +67,16 @@ final class WebUIWindow: NSObject, WKNavigationDelegate, NSWindowDelegate {
         // A deliberate click on a menu item: fine to bring Goldfish Brain forward (unlike the popup).
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+    }
+
+    nonisolated func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        MainActor.assumeIsolated {
+            let origin = message.frameInfo.securityOrigin
+            guard message.name == "libraryChanged", message.body as? String == "updated",
+                  message.frameInfo.isMainFrame, origin.protocol == "http",
+                  origin.host == "127.0.0.1", origin.port == 8000 else { return }
+            onLibraryChanged?()
+        }
     }
 
     nonisolated func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

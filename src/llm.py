@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import os
 import re
-from typing import Optional
+from typing import Callable, Optional
 
 DEFAULT_MODEL = "claude-haiku-5-5"
 MODEL = DEFAULT_MODEL
@@ -140,11 +140,14 @@ _RETRY_SUFFIX = ("\n\nYour previous reply was not valid JSON. Reply with ONLY th
 def ask_json(client, prompt: str, *, max_tokens: int,
              schema: Optional[dict] = None, model: Optional[str] = None,
              image_b64: Optional[str] = None,
-             media_type: str = "image/jpeg") -> dict:
+             media_type: str = "image/jpeg", before_send: Optional[Callable] = None,
+             retry_format: bool = True) -> dict:
     """Ask for a JSON object. Retries once if the reply is prose."""
     last: Optional[LLMFormatError] = None
-    for attempt in range(2):
+    for attempt in range(2 if retry_format else 1):
         text_prompt = prompt if attempt == 0 else prompt + _RETRY_SUFFIX
+        if before_send is not None and not before_send():
+            raise LLMError('Context settings changed. Try again with the current settings.')
         resp = _call(client, build_request(text_prompt, max_tokens=max_tokens,
                                            json_schema=schema, model=model,
                                            image_b64=image_b64,

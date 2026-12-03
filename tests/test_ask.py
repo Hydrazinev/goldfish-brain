@@ -110,7 +110,7 @@ def test_prompt_has_only_introduced_characters_and_hides_the_rest():
     assert "Gale" not in prompt and "GALE" not in prompt and "SECRET" not in prompt
 
 
-def test_prompt_notes_are_as_of_start_of_episode_until_90_percent():
+def test_untimed_notes_stay_before_current_episode_even_at_95_percent():
     e = Env(config=ACK)
     early = ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 2, 0.3, GUIDE))
     assert "Diagnosed with cancer" in early            # end of S1E1
@@ -118,7 +118,7 @@ def test_prompt_notes_are_as_of_start_of_episode_until_90_percent():
     unknown = ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 2, None, GUIDE))
     assert "Disposing of the bodies" not in unknown
     late = ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 2, 0.95, GUIDE))
-    assert "Disposing of the bodies" in late
+    assert "Disposing of the bodies" not in late
 
 
 def test_prompt_summaries_are_strictly_before_current_episode():

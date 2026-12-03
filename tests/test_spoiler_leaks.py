@@ -69,13 +69,13 @@ def test_redact_bio_empty_when_everything_is_dropped():
     assert ask.redact_bio("", ["Jane Margolis"]) == ""
 
 
-def test_prompt_redacts_bio_naming_a_character_not_yet_introduced():
+def test_prompt_uses_dated_notes_instead_of_untimed_biographies():
     e = cast_env()
     early = ask.build_prompt("q", ask.gather_context(e.db, "bb", 2, 2, 0.3, GUIDE))
-    assert "Jesse Pinkman" in early and "Partner of Walter White" in early
+    assert "Jesse Pinkman" in early and "Partner of Walter White" not in early
     assert "Jane" not in early and "Margolis" not in early
     late = ask.build_prompt("q", ask.gather_context(e.db, "bb", 2, 9, 0.3, GUIDE))
-    assert "Girlfriend of Jane Margolis" in late
+    assert "Jane Margolis" in late and "Girlfriend of Jane Margolis" not in late
 
 
 def test_prompt_forbids_saying_a_relationship_ended_or_changed():
@@ -88,17 +88,16 @@ def test_hidden_current_episode_debut_also_redacted_from_other_bios():
     e.db.add_character("jesse2", "bb", "Jesse Two", "X", first_season=1, first_episode=1,
                        importance_rank=3, relationship_summary="Partner of Badger Mayhew; friend of Walt")
     early = ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 2, 0.05, GUIDE))
-    assert "Badger" not in early and "friend of Walt" in early
+    assert "Jesse Two" in early and "Badger" not in early and "friend of Walt" not in early
 
 
 # ── LEAK 3: current-episode debuts ──────────────────────────────────────────
 
-def test_ask_character_first_seen_in_current_episode_appears_only_after_reveal_point():
+def test_ask_current_episode_debut_requires_timed_evidence_not_a_percentage():
     e = cast_env()
-    for progress in (None, 0.05, 0.89):
+    for progress in (None, 0.05, 0.89, 0.95):
         p = ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 2, progress, GUIDE))
         assert "Badger" not in p, progress
-    assert "Badger Mayhew" in ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 2, 0.95, GUIDE))
     assert "Badger Mayhew" in ask.build_prompt("q", ask.gather_context(e.db, "bb", 1, 3, None, GUIDE))
 
 

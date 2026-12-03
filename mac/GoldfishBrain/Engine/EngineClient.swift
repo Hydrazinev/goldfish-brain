@@ -7,6 +7,7 @@ protocol EngineAPI {
     func state() async throws -> EngineState
     /// `progress` (0...1, how far through the episode) is sent only when known; nil keeps the conservative spoiler shield.
     func identify(jpeg: Data, showId: String, season: Int, episode: Int, progress: Double?) async throws -> IdentifyResponse
+    func identify(jpeg: Data, showId: String, season: Int, episode: Int, progress: Double?, playback: PlaybackAnchor?) async throws -> IdentifyResponse
     func setPosition(showId: String, season: Int, episode: Int) async throws
     /// Makes `showId` the show being watched (`POST /api/shows/select`).
     func selectShow(showId: String) async throws
@@ -17,6 +18,9 @@ protocol EngineAPI {
 }
 
 extension EngineAPI {
+    func identify(jpeg: Data, showId: String, season: Int, episode: Int, progress: Double?, playback: PlaybackAnchor?) async throws -> IdentifyResponse {
+        try await identify(jpeg: jpeg, showId: showId, season: season, episode: episode, progress: progress)
+    }
     func identify(jpeg: Data, showId: String, season: Int, episode: Int) async throws -> IdentifyResponse {
         try await identify(jpeg: jpeg, showId: showId, season: season, episode: episode, progress: nil)
     }
@@ -56,6 +60,10 @@ final class EngineClient: EngineAPI {
     }
 
     func identify(jpeg: Data, showId: String, season: Int, episode: Int, progress: Double?) async throws -> IdentifyResponse {
+        try await identify(jpeg: jpeg, showId: showId, season: season, episode: episode, progress: progress, playback: nil)
+    }
+
+    func identify(jpeg: Data, showId: String, season: Int, episode: Int, progress: Double?, playback: PlaybackAnchor?) async throws -> IdentifyResponse {
         var body: [String: Any] = [
             "image": jpeg.base64EncodedString(),
             "show_id": showId,
@@ -63,8 +71,16 @@ final class EngineClient: EngineAPI {
             "episode": episode,
         ]
         if let progress { body["progress"] = progress }
+        if let playback { body["playback"] = playback.json }
         let req = try jsonPost("identify", body: body)
         return try decode(IdentifyResponse.self, from: try await send(req))
+    }
+
+    func observeSubtitle(showId: String, season: Int, episode: Int, playback: PlaybackAnchor) async throws {
+        var req = try jsonPost("api/subtitles/observe", body: ["show_id": showId,
+            "season": season, "episode": episode, "playback": playback.json])
+        req.timeoutInterval = 3
+        _ = try await send(req)
     }
 
     func setPosition(showId: String, season: Int, episode: Int) async throws {

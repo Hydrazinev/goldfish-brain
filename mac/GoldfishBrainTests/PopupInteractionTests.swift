@@ -157,6 +157,127 @@ final class PopupFadeAndFeedbackTests: XCTestCase {
         XCTAssertEqual(sent.first?.characterId, "")
     }
 
+    func testCorrectReportsTheTentativeCharacterWithoutChangingItsConfidence() throws {
+        let kind = try XCTUnwrap(FeedbackReport.Kind(rawValue: "ok"))
+        let decoder = JSONDecoder(); decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let data = Data(#"{"characters":[{"character_id":"marie","name":"Marie Schrader","confidence":0.45,"limited":true,"possible":true}],"show_id":"bb","total_faces_detected":1}"#.utf8)
+        let response = try decoder.decode(IdentifyResponse.self, from: data)
+        var reports: [FeedbackReport] = []
+        model.onFeedback = { reports.append($0) }
+        model.viewingPosition = ViewingPosition(season: 4, episode: 3)
+        model.present(response)
+        model.reportFeedback(kind)
+        XCTAssertEqual(reports.first?.kind.rawValue, "ok")
+        XCTAssertEqual(reports.first?.characterId, "marie")
+        XCTAssertEqual(reports.first?.season, 4)
+        XCTAssertTrue(model.feedbackThanks)
+        if case .cards(let stack) = model.phase {
+            XCTAssertEqual(stack.top.confidence, 0.45)
+            XCTAssertEqual(stack.top.possible, true)
+            XCTAssertEqual(stack.top.limited, true)
+        } else { XCTFail("The card should remain visible") }
+    }
+
+    private func tentativeResponse() throws -> IdentifyResponse {
+        let decoder=JSONDecoder();decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(IdentifyResponse.self,from:Data(#"{"characters":[{"character_id":"maya","name":"Maya Reed","confidence":0.45,"limited":true,"possible":true}],"show_id":"fixture","total_faces_detected":1}"#.utf8))
+    }
+
+    private func confirmedCard() throws -> CharacterCard {
+        let decoder=JSONDecoder();decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(CharacterCard.self,from:Data(#"{"character_id":"maya","name":"Maya Reed","confidence":0.45,"limited":false,"possible":false,"identity_confirmed":true,"saved_notes":{"current_arc":"Maya searches the station.","season":1,"episode":1,"origin":"ai","policy":"completed_episodes_only"}}"#.utf8))
+    }
+
+    func testCorrectLoadsNotesForOnlyThisCapturedCardWithoutChangingScore() throws {
+        var requests:[MatchConfirmationRequest]=[]
+        model.onConfirmMatch={ requests.append($0) }
+        model.viewingPosition=ViewingPosition(season:1,episode:2)
+        model.present(try tentativeResponse())
+        model.reportFeedback(.ok)
+        let request=try XCTUnwrap(requests.first)
+        XCTAssertEqual(request.characterId,"maya")
+        XCTAssertEqual(request.showId,"fixture")
+        XCTAssertEqual(request.episode,2)
+        XCTAssertEqual(model.confirmationNotice,"Loading notes…")
+        model.completeConfirmation(try confirmedCard(),for:request)
+        guard case .cards(let stack)=model.phase else { return XCTFail("Card disappeared") }
+        XCTAssertEqual(stack.top.possible,false)
+        XCTAssertEqual(stack.top.confidence,0.45)
+        XCTAssertEqual(stack.top.reminderSummary,"Maya searches the station.")
+        XCTAssertNil(model.confirmationNotice)
+        model.flip()
+        guard case .cards(let flipped)=model.phase else { return XCTFail("Card disappeared") }
+        XCTAssertTrue(flipped.isFlipped)
+    }
+
+    func testLateConfirmationCannotUpdateADismissedOrNewCapture() throws {
+        var request:MatchConfirmationRequest?
+        model.onConfirmMatch={ request=$0 }
+        model.viewingPosition=ViewingPosition(season:1,episode:2)
+        model.present(try tentativeResponse())
+        model.reportFeedback(.ok)
+        let old=try XCTUnwrap(request)
+        model.dismiss()
+        model.present(try tentativeResponse())
+        model.completeConfirmation(try confirmedCard(),for:old)
+        guard case .cards(let stack)=model.phase else { return XCTFail("Card disappeared") }
+        XCTAssertEqual(stack.top.possible,true)
+    }
+
+    func testConfirmationFailureKeepsPossibleMatchAndAllowsRetry() throws {
+        var requests:[MatchConfirmationRequest]=[]
+        model.onConfirmMatch={ requests.append($0) }
+        model.viewingPosition=ViewingPosition(season:1,episode:2)
+        model.present(try tentativeResponse())
+        model.reportFeedback(.ok)
+        model.reportFeedback(.ok)
+        XCTAssertEqual(requests.count,1)
+        model.failConfirmation(try XCTUnwrap(requests.first))
+        XCTAssertNotNil(model.confirmationNotice)
+        model.reportFeedback(.ok)
+        XCTAssertEqual(requests.count,2)
+    }
+
+    func testConfirmationPreservesThreeFaceOrderEvenWhenViewerChangesCards() throws {
+        let decoder=JSONDecoder();decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let response=try decoder.decode(IdentifyResponse.self,from:Data(#"{"characters":[{"character_id":"alex","name":"Alex Lane","confidence":0.9},{"character_id":"sam","name":"Sam Park","confidence":0.8},{"character_id":"maya","name":"Maya Reed","confidence":0.45,"limited":true,"possible":true}],"show_id":"fixture","total_faces_detected":3}"#.utf8))
+        var request:MatchConfirmationRequest?
+        model.onConfirmMatch={request=$0}
+        model.viewingPosition=ViewingPosition(season:1,episode:2)
+        model.present(response)
+        model.next();model.next()
+        model.reportFeedback(.ok)
+        let pending=try XCTUnwrap(request)
+        model.next()
+        model.completeConfirmation(try confirmedCard(),for:pending)
+        guard case .cards(let first)=model.phase else {return XCTFail("Missing cards")}
+        XCTAssertEqual(first.top.characterId,"alex")
+        XCTAssertEqual(first.count,3)
+        model.previous()
+        guard case .cards(let third)=model.phase else {return XCTFail("Missing cards")}
+        XCTAssertEqual(third.topIndex,2)
+        XCTAssertEqual(third.top.characterId,"maya")
+        XCTAssertEqual(third.top.identityConfirmed,true)
+        XCTAssertEqual(third.top.confidence,0.45)
+    }
+
+    func testConfirmationAtUnknownOrChangedPositionDoesNotUnlockStory() throws {
+        var requests:[MatchConfirmationRequest]=[]
+        model.onConfirmMatch={ requests.append($0) }
+        model.present(try tentativeResponse())
+        model.reportFeedback(.ok)
+        XCTAssertTrue(requests.isEmpty)
+        XCTAssertNotNil(model.confirmationNotice)
+        model.viewingPosition=ViewingPosition(season:1,episode:2)
+        model.present(try tentativeResponse())
+        model.reportFeedback(.ok)
+        let request=try XCTUnwrap(requests.first)
+        model.viewingPosition=ViewingPosition(season:1,episode:1)
+        model.completeConfirmation(try confirmedCard(),for:request)
+        guard case .cards(let stack)=model.phase else { return XCTFail("Card disappeared") }
+        XCTAssertEqual(stack.top.possible,true)
+    }
+
     func testSecondTapDuringThanksIsIgnoredAndOtherPhasesIgnoreFeedback() {
         var count = 0
         model.onFeedback = { _ in count += 1 }

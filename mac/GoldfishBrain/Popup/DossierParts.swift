@@ -5,6 +5,7 @@ import AppKit
 struct ViewingPosition: Equatable {
     let season: Int
     let episode: Int
+    var playback: PlaybackAnchor? = nil
     var stampText: String { "SEEN " + Self.code(season, episode) }
     /// "Spoiler-safe up to S3E7"
     var safeCaption: String { Self.safeCaption(season, episode) }
@@ -46,6 +47,18 @@ struct DossierLabel: View {
             .foregroundStyle(color)
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Dark ink on a yellow paper tab, shared by front and back headings.
+struct DossierHeading: View {
+    let text: String
+    var body: some View {
+        DossierLabel(text, color: DossierTheme.ink)
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 3).fill(Color(hex: 0xF2D46C)))
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(DossierTheme.ink.opacity(0.12), lineWidth: 1))
+            .shadow(color: .black.opacity(0.12), radius: 1, x: 0, y: 2)
     }
 }
 
@@ -154,20 +167,30 @@ struct DossierFeedbackRow: View {
     let thanks: Bool
     let onWrong: () -> Void
     let onMissed: () -> Void
+    var onCorrect: () -> Void = {}
+    var notice: String? = nil
 
     var body: some View {
-        HStack(spacing: 8) {
-            if thanks {
-                Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(DossierTheme.stampRed)
-                Text(Self.thanksText).font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.ink)
-            } else {
-                link("Wrong?", color: DossierTheme.ink, hint: "Tell Goldfish Brain this match is wrong", action: onWrong)
-                Text("·").font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.rule).accessibilityHidden(true)
-                link("Missed someone", color: DossierTheme.label, hint: "Tell Goldfish Brain a face got no card", action: onMissed)
+        VStack(alignment: .leading, spacing: 6) {
+            if let notice {
+                Text(notice).font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
+            HStack(spacing: 8) {
+                if thanks {
+                    Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(DossierTheme.stampRed)
+                    Text(Self.thanksText).font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.ink)
+                } else {
+                    link("It’s correct", color: DossierTheme.ink, hint: "Confirm this character and load any spoiler-safe notes", action: onCorrect)
+                    Text("·").font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.rule).accessibilityHidden(true)
+                    link("Wrong?", color: DossierTheme.ink, hint: "Tell Goldfish Brain this match is wrong", action: onWrong)
+                    Text("·").font(DossierTheme.typewriter(11)).foregroundStyle(DossierTheme.rule).accessibilityHidden(true)
+                    link("Missed someone", color: DossierTheme.label, hint: "Tell Goldfish Brain a face got no card", action: onMissed)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(height: 16)
         }
-        .frame(height: 16)
     }
 
     private func link(_ title: String, color: Color, hint: String, action: @escaping () -> Void) -> some View {

@@ -15,6 +15,7 @@ struct AskRequest {
     let progress: Double?
     /// `.react`: the Watch Buddy reacts to the frame; the question is ignored by the engine.
     var mode: AskMode = .ask
+    var playback: PlaybackAnchor? = nil
 }
 
 /// "Spoiler-safe up to S3E7": how far the engine allowed itself to go in this answer.
@@ -118,6 +119,7 @@ final class AskClient: AskAPI {
             "progress": ask.progress.map { $0 as Any } ?? NSNull(),
         ]
         if ask.mode == .react { body["mode"] = ask.mode.rawValue }   // only sent for a reaction: the Ask body is unchanged
+        if let playback = ask.playback { body["playback"] = playback.json }
         do { req.httpBody = try JSONSerialization.data(withJSONObject: body) } catch { throw AskError.decoding }
         return req
     }

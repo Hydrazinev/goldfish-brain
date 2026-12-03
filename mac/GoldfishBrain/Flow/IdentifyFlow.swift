@@ -49,6 +49,7 @@ final class IdentifyFlow {
     private let prefetchPhotos: ([String]) async -> Void
     /// How far through the episode the viewer is (0...1); nil when unknown. Must give up on its own quickly.
     let progressProvider: (() async -> PlaybackReading?)?
+    var onPlaybackBound: ((String, ResolvedEpisode, PlaybackAnchor, PlaybackReading) -> Void)?
     private var running = false
     private var requestedPermission = false
 
@@ -116,10 +117,11 @@ final class IdentifyFlow {
             sw.lap("engine state")
 
             // Read the playback progress (and which title it belongs to) at the moment of capture.
-            let progressTask = Task { await progressProvider?() }
-            defer { progressTask.cancel() }
-
+            let before = await progressProvider?()
+            let captureStarted = Date()
             let image = try await withDeadline(timeout) { [capture] in try await capture.capture() }
+            let captureEnded = Date()
+            let after = await progressProvider?()
             sw.lap("screen capture")
             let prepared = await offMain { FrameCheck.prepare(image) }
             sw.lap("resize + jpeg")
@@ -136,17 +138,21 @@ final class IdentifyFlow {
                 timeout: timeout, seasonLookupTimeout: seasonLookupTimeout)
             sw.lap("episode detect (\(episode.source))")
 
-            let progress = PlaybackProgress.attachable(await progressTask.value, to: episode)
+            var playback = PlaybackProgress.anchor(before: before, after: after, episode: episode,
+                captureStarted: captureStarted, captureEnded: captureEnded)
+            playback?.contextEpoch = state.subtitleEpoch
+            let progress = playback.map { $0.seconds/$0.duration } ?? PlaybackProgress.attachable(before, to: episode)
+            if let playback, let before { onPlaybackBound?(showId, episode, playback, before) }
             let response = try await withDeadline(timeout) { [engine] in
                 try await engine.identify(jpeg: jpeg, showId: showId, season: episode.season, episode: episode.episode,
-                                          progress: progress)
+                                          progress: progress, playback: playback)
             }
             sw.lap("engine identify")
             Diag.log("result: faces=\(response.totalFacesDetected) cards=\(response.characters.count) low=\(response.lowConfidence ?? false) hidden=\(response.hiddenBySpoilerShield ?? 0)")
             await prefetchPhotos(response.characters.map(\.characterId))
             sw.lap("photos")
             try Task.checkCancellation()
-            model.viewingPosition = ViewingPosition(season: episode.season, episode: episode.episode)
+            model.viewingPosition = ViewingPosition(season: episode.season, episode: episode.episode, playback: playback)
             model.present(response)
         } catch is CancellationError {
             model.dismiss()   // cancelled on purpose: no error popup
