@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#171c18">
-<title>Goldfish Brain — Stay in the story.</title>
-<meta name="description" content="A little context, without the spoilers. Identify characters, ask about a scene, or get your watch buddy’s take. Goldfish Brain runs on your Mac.">
-<meta property="og:title" content="Goldfish Brain — Stay in the story.">
-<meta property="og:description" content="Remember the people. Keep the mystery. Your spoiler-safe watching companion for Mac.">
+<title>Goldfish Brain — Know who’s on screen.</title>
+<meta name="description" content="A Mac app that identifies Netflix characters with one shortcut and helps you recall their story so far. Local face recognition, episode-aware context, open source.">
+<meta property="og:title" content="Goldfish Brain — Know who’s on screen.">
+<meta property="og:description" content="Forgot a Netflix character? One shortcut brings up their name, role and story context. A native, open-source Mac app.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://goldfish-brain.vercel.app/logo.png">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -32,87 +32,91 @@
 <div class="opening">
 <header class="site-header wrap">
 <a class="brand" href="#" aria-label="Goldfish Brain home"><img src="logo.png" alt="" width="34" height="34"><span>Goldfish Brain<span class="brand-period">.</span></span></a>
-<nav aria-label="Main navigation"><a href="#experience">The experience</a><a href="#privacy">Privacy</a><a href="#questions">Questions</a></nav>
-<a class="header-cta" href="#install-now">Get it for Mac <span aria-hidden="true">↗</span></a>
+<nav aria-label="Main navigation"><a href="#experience">How it works</a><a href="#engineering">Engineering</a></nav>
+<a class="header-cta" href="#install">Set up on Mac</a>
 </header>
 <section class="hero wrap" aria-labelledby="hero-title">
 <div class="hero-copy">
-<p class="eyebrow"><span class="live-dot"></span> A little context. No spoilers.</p>
-<h1 id="hero-title">Stay in<br> the <em>story.</em></h1>
-<p class="hero-description">The face is familiar. The name isn’t.<br> One shortcut tells you who’s on screen and where you left them in the story.</p>
-<div class="install-now" id="install-now">
-<div class="install-now-head"><strong>Install it in one command</strong></div>
-<div class="install-now-cmd"><code id="hero-command">/bin/bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/Hydrazinev/goldfish-brain/main/scripts/bootstrap.sh)&quot;</code><button type="button" class="copy-button hero-copy-btn" id="hero-copy">Copy</button></div>
-<p class="copy-status" id="hero-status" role="status"></p>
+<p class="eyebrow">TV character recognition for Mac</p>
+<h1 id="hero-title">Know who’s<br><em>on screen.</em></h1>
+<p class="hero-description">Forgot that character? One shortcut brings up their name, role, and story so far—while you watch Netflix.</p>
+<p class="hero-boundary"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Context tied to your place in the story.</p>
+<div class="hero-actions"><a class="button button-cream" href="#preview">Try the preview</a><a class="button button-outline" href="https://github.com/Hydrazinev/goldfish-brain">View GitHub</a></div>
+<p class="hero-small">Free &amp; open source · macOS 14+ · Netflix in Chrome</p>
 </div>
-</div>
-<div class="hero-demo" aria-label="Interactive illustration of the Goldfish Brain character card">
-<div class="scene-label"><span class="scene-line"></span> A scene. A familiar face.</div>
+<div class="hero-demo" id="preview" tabindex="-1" aria-label="Interactive character-card preview">
 <div class="dossier" id="demo-card">
-<div class="paper-header"><span id="card-label">Character file</span><span class="file-number">№ 001</span></div>
+<div class="paper-header"><span id="card-label">Character file</span><span class="file-number">FROM · S1E3</span></div>
 <div id="identify-demo" class="demo-view">
-<div class="portrait-wrap"><div class="tape" aria-hidden="true"></div><img src="images/boyd-stevens.jpg" alt="Harold Perrineau as Boyd Stevens in FROM" width="300" height="450"><span class="stamp">SEEN S01E03</span></div>
+<div class="portrait-wrap"><div class="tape" aria-hidden="true"></div><img src="images/boyd-stevens.jpg" alt="Harold Perrineau as Boyd Stevens in FROM" width="300" height="450"></div>
 <h2>Boyd Stevens</h2><p class="actor">Played by <strong>Harold Perrineau</strong></p>
-<div class="file-note"><span class="tiny-label">As of start of episode</span><p>The town’s self-appointed sheriff, trying to keep the residents safe.</p></div>
-<div class="safe-line"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Spoiler-safe up to S1E3</div>
+<div class="file-note"><span class="tiny-label">Role in the story</span><p>The town’s self-appointed sheriff, trying to keep the residents safe.</p></div>
+<div class="safe-line"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Context as of the start of S1E3</div>
 </div>
 <div id="ask-demo" class="demo-view text-demo" hidden>
-<svg class="demo-symbol icon" aria-hidden="true"><use href="#chat"/></svg><p class="tiny-label">You asked</p><h2>“Who’s keeping<br> everyone safe?”</h2>
+<svg class="demo-symbol icon" aria-hidden="true"><use href="#chat"/></svg><p class="tiny-label">You asked</p><h2>“What’s<br>Boyd’s role?”</h2>
 <div class="file-note"><span class="tiny-label">A little context</span><p>Boyd is the town’s self-appointed sheriff. He tries to keep order and help the residents stay safe.</p></div>
-<div class="safe-line"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Spoiler-safe up to S1E3</div>
+<div class="safe-line"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Context as of the start of S1E3</div>
 </div>
 <div id="react-demo" class="demo-view text-demo" hidden>
-<svg class="demo-symbol icon" aria-hidden="true"><use href="#spark"/></svg><p class="tiny-label">Your watch buddy, Alex</p><h2>That’s the<br> sheriff face.</h2>
-<div class="file-note"><span class="tiny-label">Alex says</span><p>Boyd looks like someone who’s already had a very long day.</p></div>
-<div class="safe-line"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Spoiler-safe up to S1E3</div>
+<svg class="demo-symbol icon" aria-hidden="true"><use href="#spark"/></svg><p class="tiny-label">Your watch buddy</p><h2>“Someone give<br>Boyd a break.”</h2>
+<div class="file-note"><span class="tiny-label">Alex says</span><p>Keeping a whole town together? I’d need more than a sheriff’s badge.</p></div>
+<div class="safe-line"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Context as of the start of S1E3</div>
 </div>
-<div class="paper-footer"><span>GOLDFISH BRAIN</span><span>Keep watching. ↗</span></div>
 </div>
 <div class="demo-switcher" role="group" aria-label="Preview a shortcut">
 <button class="demo-button" type="button" data-demo="identify" aria-pressed="true">Identify <kbd>⌘⇧X</kbd></button>
 <button class="demo-button" type="button" data-demo="ask" aria-pressed="false">Ask <kbd>⌘⇧E</kbd></button>
 <button class="demo-button" type="button" data-demo="react" aria-pressed="false">React <kbd>⌘⇧R</kbd></button>
 </div>
-<p class="demo-caption">Try a shortcut above · FROM · Illustrative preview</p>
+<p class="demo-explainer" id="demo-description">Identify a face. Recall their part in the story.</p>
+<p class="demo-caption">Interactive illustration · not a live recording</p>
 <span id="demo-announcement" class="sr-only" role="status"></span>
 </div>
 </section>
-<div class="hero-bottom wrap"><p>For the “wait, who’s that again?” moments.</p><a href="#experience">A closer look <span aria-hidden="true">↓</span></a></div>
 </div>
 <div class="paper-body">
-<section class="intro wrap" id="experience" aria-labelledby="intro-title">
-<p class="section-index">01 / THE EXPERIENCE</p><h2 id="intro-title">Great stories have a lot of faces.<br> <em>You don’t have to remember them all.</em></h2><p>Keep your eyes on the screen. We’ll keep track of the people.</p>
+<section class="experience wrap" id="experience" aria-labelledby="experience-title">
+<div class="section-heading"><p class="eyebrow">The watching experience</p><h2 id="experience-title">Less searching.<br><em>More watching.</em></h2></div>
+<ol class="watch-steps">
+<li><h3>Watch your show.</h3><p>Add it to your library. The app reads your Netflix episode from Chrome.</p></li>
+<li><h3>Press <kbd>⌘⇧X</kbd>.</h3><p>Faces are matched locally. A character card appears over your video.</p></li>
+<li><h3>Pick up the thread.</h3><p>Recall their role and available story context. Ask a question, or get a watch buddy’s take.</p></li>
+</ol>
 </section>
-<section class="shortcuts wrap" aria-label="The three Goldfish Brain shortcuts">
-<article class="shortcut"><div class="shortcut-top"><svg class="icon" aria-hidden="true"><use href="#scan"/></svg><kbd>⌘ ⇧ X</kbd></div><span class="tiny-label">01 — Recognise</span><h3>“Who’s that again?”</h3><p>A face becomes a name, an actor, and a little story context. Turn the card over for relationships, the last scene, and their other work.</p><span class="shortcut-foot">Faces matched on your Mac <span aria-hidden="true">↗</span></span></article>
-<article class="shortcut"><div class="shortcut-top"><svg class="icon" aria-hidden="true"><use href="#chat"/></svg><kbd>⌘ ⇧ E</kbd></div><span class="tiny-label">02 — Ask</span><h3>“Did I miss something?”</h3><p>Ask about the scene in your own words. Get a short answer grounded in what’s on screen and the episodes you’ve already watched.</p><span class="shortcut-foot">A question, without a search spiral <span aria-hidden="true">↗</span></span></article>
-<article class="shortcut"><div class="shortcut-top"><svg class="icon" aria-hidden="true"><use href="#spark"/></svg><kbd>⌘ ⇧ R</kbd></div><span class="tiny-label">03 — React</span><h3>“Okay, thoughts?”</h3><p>Get your watch buddy’s take on the moment. Choose a personality: hype friend, film nerd, chill, or Mac. It chimes in when you ask.</p><span class="shortcut-foot">Your kind of company <span aria-hidden="true">↗</span></span></article>
+<section class="engineering wrap" id="engineering" aria-labelledby="engineering-title">
+<div class="section-heading"><p class="eyebrow">Behind the app</p><h2 id="engineering-title">Native on the outside.<br><em>Local ML underneath.</em></h2><p>Swift/SwiftUI · Python/FastAPI<br>InsightFace · FAISS</p></div>
+<div class="engineering-content">
+<p class="engineering-intro">The Mac app handles the shortcut and screen capture. A local Python engine recognises the face. Episode-aware filters decide which story context can appear.</p>
+<details class="disclosure"><summary>Explore the engineering<span class="disclosure-mark" aria-hidden="true">+</span></summary>
+<div class="disclosure-body">
+<h3>Local recognition, native controls</h3><p>The Swift app supervises FastAPI. InsightFace creates face embeddings; FAISS searches the show’s cast gallery. Identification takes roughly 0.5 seconds on the development Mac—an informal measurement.</p>
+<h3>Context with a viewing boundary</h3><p>Apple Events reads Netflix’s episode and playback position. Completed-episode notes, verified timed facts and opt-in watched subtitles supply context. Hidden-character redaction and rewind checks limit what cards and Claude prompts can reveal. AI can still make mistakes.</p>
+<h3>Measured improvements, stated limits</h3><p>Degraded reference-photo copies improved identification from 78% to 86.9% on 214 detected faces in a synthetic hard set across four held-out shows. No false accepts occurred in 1,818 other-show comparisons. These are synthetic results, not a real-streaming accuracy claim.</p>
+<p><a href="https://github.com/Hydrazinev/goldfish-brain/blob/main/docs/ACCURACY.md">Read the evaluation method</a></p>
+<h3>Tested across both halves</h3><p>679 Python and 449 Swift tests passed before the latest app update. A separate encoder fine-tuning pilot showed no decision-level gain, so the production encoder stayed unchanged.</p>
+<p><a href="https://github.com/Hydrazinev/goldfish-brain#decisions-worth-discussing">Explore the architecture and tradeoffs</a></p>
+</div></details>
+<details class="disclosure" id="privacy"><summary>What stays local? What goes to AI?<span class="disclosure-mark" aria-hidden="true">+</span></summary>
+<div class="disclosure-body"><p>Face matching runs on your Mac. Your library stays local and API keys live in macOS Keychain. Identify processes a display capture; diagnostic image retention is off by default.</p><p>Ask and React send a verified Netflix-window image and filtered context to Anthropic after consent. Whole-display sharing requires disabling window-only protection. Optional subtitle collection and AI note generation have separate controls; note generation sends watched text without screenshots. These AI features use your own paid API key.</p><p><a href="https://github.com/Hydrazinev/goldfish-brain/blob/main/docs/PRIVACY.md">Read the privacy details</a></p></div></details>
+</div>
 </section>
-<section class="spoiler-section wrap" aria-labelledby="spoiler-title">
-<div class="spoiler-copy"><p class="section-index">02 / YOUR PLACE IN THE STORY</p><h2 id="spoiler-title">A bookmark.<br> <em>Not a crystal ball.</em></h2><p>Your episode is the boundary. Characters you haven’t met stay hidden, and notes normally describe the start of your episode.</p><p class="muted-copy">Try moving the bookmark. The same character, with only the context you’ve reached.</p></div>
-<div class="bookmark-demo"><div class="bookmark-heading"><span class="tiny-label">A character’s case file</span><svg class="icon" aria-hidden="true"><use href="#shield"/></svg></div>
-<div class="episode-buttons" role="group" aria-label="Choose the illustrative viewing position"><button type="button" data-episode="0" aria-pressed="true">S1 · E3</button><button type="button" data-episode="1" aria-pressed="false">S2 · E1</button><button type="button" data-episode="2" aria-pressed="false">S2 · E5</button></div>
-<div class="bookmark-note" aria-live="polite" aria-atomic="true"><span class="tiny-label" id="episode-boundary">AS OF START OF S1E3</span><h3>Boyd Stevens</h3><p id="episode-note">The town’s self-appointed sheriff, trying to keep the residents safe.</p><span class="sealed-note"><svg class="icon" aria-hidden="true"><use href="#lock"/></svg> The rest stays in the story.</span></div>
-<p class="illustration-note">Illustrative wording. Later episode details stay hidden in this preview.</p></div>
-</section>
-<section class="extras wrap" aria-labelledby="extras-title"><div><p class="section-index">A FEW MORE THINGS, ON FILE</p><h2 id="extras-title">The little things<br> that <em>bring it together.</em></h2></div><div class="extras-list"><article><span>01</span><div><h3>Connect the dots.</h3><p>A relationship map for each show, with just the people you’ve met.</p></div></article><article><span>02</span><div><h3>Make a note of it.</h3><p>Write your own episode notes. Your entries take priority over generated ones.</p></div></article><article><span>03</span><div><h3>Pick up where you left off.</h3><p>Your library remembers a separate season and episode for every show.</p></div></article></div></section>
-<section class="privacy-section" id="privacy" aria-labelledby="privacy-title"><div class="wrap privacy-layout"><div><p class="section-index">03 / BETWEEN YOU AND YOUR MAC</p><h2 id="privacy-title">Some things<br> should stay <em>local.</em></h2><p>Your watch history doesn’t need an audience.</p><a class="text-link" href="https://github.com/Hydrazinev/goldfish-brain">Read the source <span aria-hidden="true">↗</span></a></div><div class="privacy-facts"><article><svg class="icon" aria-hidden="true"><use href="#lock"/></svg><div><h3>Your library stays with you.</h3><p>Face matching, notes, viewing positions, and correction reports live on your Mac. Keys go in macOS Keychain.</p></div></article><article><svg class="icon" aria-hidden="true"><use href="#scan"/></svg><div><h3>You choose when to look.</h3><p>The native Mac app captures a scene when you use a shortcut. Quit the app and its engine stops too.</p></div></article><article><svg class="icon" aria-hidden="true"><use href="#chat"/></svg><div><h3>A clear line to Claude.</h3><p>Ask and React send your captured screen to Anthropic after your consent. TMDB supplies cast data; generated notes use episode summaries.</p></div></article></div></div></section>
 <section class="install-section wrap" id="install" aria-labelledby="install-title">
-<p class="section-index">04 / OPEN YOUR FIRST CASE FILE</p><div class="install-heading"><h2 id="install-title">Your next episode.<br> <em>A little less “who?”</em></h2><p>Built on your Mac. Ready for your next rabbit hole.<br> Start with the installer, then add a show.</p></div>
-<div class="install-box"><div class="terminal-bar"><span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Terminal</span><span class="tiny-label">ONE COMMAND</span></div><div class="command-row"><code id="install-command">/bin/bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/Hydrazinev/goldfish-brain/main/scripts/bootstrap.sh)&quot;</code><button type="button" class="copy-button" id="copy-command">Copy <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button></div><p class="copy-status" id="copy-status" role="status"></p></div>
-<div class="install-details"><p><strong>Bring along</strong> macOS 14+, Chrome, Homebrew, and a free TMDB key. Missing Xcode? The installer opens its App Store page and waits while you install and open it. Paste the same command again to resume; keep the downloaded folder. An Anthropic key enables notes, Ask, and React.</p><a class="text-link" href="https://github.com/Hydrazinev/goldfish-brain#install">Read the setup guide <span aria-hidden="true">↗</span></a></div>
-<ol class="setup-steps"><li><span>01</span><p>Allow screen capture.<br> Connect your keys.</p></li><li><span>02</span><p>Search for a show.<br> Let it learn the faces.</p></li><li><span>03</span><p>Open Netflix in Chrome.<br> Press <kbd>⌘ ⇧ X</kbd>.</p></li></ol>
-</section>
-<section class="faq-section wrap" id="questions" aria-labelledby="faq-title"><div><p class="section-index">THE SMALL PRINT, IN PLAIN WORDS</p><h2 id="faq-title">A few<br> <em>good questions.</em></h2></div><div class="questions">
-<details><summary>Will it spoil what happens next?<span aria-hidden="true">+</span></summary><p>It’s designed around your viewing position. Later characters stay hidden, and notes use the start of your episode unless late playback progress is available. Keep your saved episode accurate. AI-generated text can make mistakes.</p></details>
-<details><summary>Does it work with any streaming service?<span aria-hidden="true">+</span></summary><p>Automatic episode detection is built for Netflix in Google Chrome. On other capturable video, face matching can still work with the show and episode set manually. DRM or browser settings can prevent screenshots.</p></details>
-<details><summary>What does it cost?<span aria-hidden="true">+</span></summary><p>The app is free and open source, and TMDB offers a free API key. Generated notes, Ask, and React use your own Anthropic API key and incur usage charges. Face matching runs locally.</p></details>
-<details><summary>How accurate is face recognition?<span aria-hidden="true">+</span></summary><p>Small, dark, obscured, or turned faces can be missed or matched incorrectly. The “Wrong?” and “Missed someone” controls save local reports to help investigate recognition problems.</p></details>
-<details><summary>Why do I need Xcode?<span aria-hidden="true">+</span></summary><p>The installer builds the native app on your Mac, so it needs full Xcode. If missing, it opens the free App Store download and waits. Click Install, sign in if Apple asks, then open Xcode and finish its setup. Installation continues automatically. Xcode is a large download. Interrupted? Paste the same command again; it reuses the project folder and preserves local changes. Homebrew is needed for XcodeGen.</p></details>
-<details><summary>Do I need an account?<span aria-hidden="true">+</span></summary><p>There’s no Goldfish Brain account or hosted backend. You use your own TMDB key and, optionally, an Anthropic API key. Your library stays on your computer.</p></details>
+<div class="section-heading"><p class="eyebrow">Try it on your Mac</p><h2 id="install-title">Your next<br><em>“oh, that’s who.”</em></h2><p>Free source code. A local build, with a little setup.</p><a class="text-link" href="https://github.com/Hydrazinev/goldfish-brain#install">Full setup guide</a></div>
+<div class="install-content">
+<details class="disclosure" id="installation"><summary>Show installation instructions<span class="disclosure-mark" aria-hidden="true">+</span></summary>
+<div class="disclosure-body"><p>You’ll need macOS 14+, Chrome, Homebrew, full Xcode and a free TMDB key. Xcode is a large download. An Anthropic key is optional and adds paid notes, Ask and React.</p><p>Paste this command into Terminal:</p>
+<div class="command-box"><code id="install-command" tabindex="0">/bin/bash -c &quot;$(curl -fsSL https://raw.githubusercontent.com/Hydrazinev/goldfish-brain/main/scripts/bootstrap.sh)&quot;</code><button type="button" class="copy-button" id="copy-command">Copy command</button><p class="copy-status" id="copy-status" role="status"></p></div>
+<p>If Xcode is missing, the installer opens its App Store page and waits for you to install and finish setting it up. Interrupted? Run the same command again; keep the downloaded folder.</p><p>Then allow Screen Recording and Chrome Automation, connect your keys, and add a show.</p></div></details>
+<details class="disclosure"><summary>Will it spoil the show?<span class="disclosure-mark" aria-hidden="true">+</span></summary><div class="disclosure-body"><p>It is designed to keep context within your viewing position. Untimed notes use completed episodes; verified timed context can add details you’ve already reached. Keep your episode accurate. Face matching and AI-generated text can make mistakes, so it is not a spoiler-free guarantee.</p></div></details>
+<details class="disclosure"><summary>Does it work outside Netflix?<span class="disclosure-mark" aria-hidden="true">+</span></summary><div class="disclosure-body"><p>Automatic episode detection supports Netflix in Chrome. Other capturable video can work with the show and episode set manually. DRM or browser settings may block capture. Small, dark or turned faces may be missed or matched incorrectly.</p></div></details>
 </div></section>
 </div>
 </main>
-<footer class="site-footer"><div class="wrap"><div class="footer-top"><a class="brand" href="#"><img src="logo.png" alt="" width="30" height="30"><span>Goldfish Brain.</span></a><p>Remember the people. Keep the mystery.</p><a class="text-link" href="https://github.com/Hydrazinev/goldfish-brain">Made in the open <span aria-hidden="true">↗</span></a></div><div class="footer-bottom"><p>© 2026 Goldfish Brain · MIT licensed code</p><p>Independent. Not affiliated with Netflix, TMDB, or any TV series.</p><a href="#" aria-label="Back to top">Back to the story ↑</a></div><p class="credits">Data and cast photos: <a href="https://www.themoviedb.org/">TMDB</a>. Face model: InsightFace (separate non-commercial model license). Character: Boyd Stevens from FROM. Demo answers are illustrative. Scene photo: <a href="https://unsplash.com/photos/a-road-winds-through-a-foggy-dark-forest-vhA_N-0KDZw">Benjamin Chambon</a>; Boyd Stevens portrait: FROM, via <a href="https://thetvdb.com/series/from/people/66179586">TheTVDB</a>.</p></div></footer>
+<footer class="site-footer"><div class="wrap">
+<div class="footer-top"><a class="brand" href="#"><img src="logo.png" alt="" width="30" height="30"><span>Goldfish Brain.</span></a><p>Remember the people. Keep the mystery.</p><a class="text-link" href="https://github.com/Hydrazinev/goldfish-brain">Source on GitHub</a></div>
+<p class="footer-note">© 2026 Goldfish Brain · MIT licensed code · Independent; not affiliated with Netflix or any TV series.</p>
+<details class="credits"><summary>Credits &amp; model license</summary><p>Cast data: <a href="https://www.themoviedb.org/">TMDB</a>. Face model: InsightFace, with separate non-commercial model terms. Demo: Boyd Stevens, played by Harold Perrineau in FROM; all preview answers are illustrative. Forest photo: <a href="https://unsplash.com/photos/a-road-winds-through-a-foggy-dark-forest-vhA_N-0KDZw">Benjamin Chambon</a>. Boyd portrait: FROM, via <a href="https://thetvdb.com/series/from/people/66179586">TheTVDB</a>.</p></details>
+</div></footer>
 </body>
 </html>
