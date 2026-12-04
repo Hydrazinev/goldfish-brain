@@ -27,6 +27,42 @@ demoButtons.forEach(button => {
 
 const copyButton = document.getElementById("copy-command");
 const copyStatus = document.getElementById("copy-status");
+
+// Installation links reveal the command instead of landing on a closed disclosure.
+document.querySelectorAll("[data-install-link]").forEach(link => {
+  link.addEventListener("click", () => {
+    const instructions = document.getElementById("installation");
+    instructions.open = true;
+    requestAnimationFrame(() => {
+      copyButton.focus({ preventScroll: true });
+      instructions.scrollIntoView({ block: "start" });
+    });
+  });
+});
+
+// Move the existing interactive card into the dialog: no duplicate IDs or handlers.
+const preview = document.getElementById("preview");
+const previewDialog = document.getElementById("preview-dialog");
+const previewPlaceholder = document.createElement("div");
+previewPlaceholder.className = "preview-placeholder";
+document.getElementById("open-preview").addEventListener("click", () => {
+  if (previewDialog.open) return;
+  previewPlaceholder.style.height = `${preview.getBoundingClientRect().height}px`;
+  preview.before(previewPlaceholder);
+  document.getElementById("preview-dialog-stage").appendChild(preview);
+  previewDialog.showModal();
+  previewDialog.scrollTop = 0;
+  document.body.classList.add("preview-open");
+});
+previewDialog.querySelector("[data-preview-close]").addEventListener("click", () => previewDialog.close());
+previewDialog.addEventListener("click", event => {
+  if (event.target === previewDialog) previewDialog.close();
+});
+previewDialog.addEventListener("close", () => {
+  previewPlaceholder.replaceWith(preview);
+  document.body.classList.remove("preview-open");
+});
+
 let resetCopy;
 copyButton.addEventListener("click", async () => {
   const command = document.getElementById("install-command");

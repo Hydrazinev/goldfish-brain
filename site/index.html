@@ -33,7 +33,7 @@
 <header class="site-header wrap">
 <a class="brand" href="#" aria-label="Goldfish Brain home"><img src="logo.png" alt="" width="34" height="34"><span>Goldfish Brain<span class="brand-period">.</span></span></a>
 <nav aria-label="Main navigation"><a href="#experience">How it works</a><a href="#engineering">Engineering</a></nav>
-<a class="header-cta" href="#install">Set up on Mac</a>
+<a class="header-cta" href="#installation" data-install-link>Install on Mac</a>
 </header>
 <section class="hero wrap" aria-labelledby="hero-title">
 <div class="hero-copy">
@@ -41,8 +41,9 @@
 <h1 id="hero-title">Know who’s<br><em>on screen.</em></h1>
 <p class="hero-description">Forgot that character? One shortcut brings up their name, role, and story so far—while you watch Netflix.</p>
 <p class="hero-boundary"><svg class="icon" aria-hidden="true"><use href="#shield"/></svg> Context tied to your place in the story.</p>
-<div class="hero-actions"><a class="button button-cream" href="#preview">Try the preview</a><a class="button button-outline" href="https://github.com/Hydrazinev/goldfish-brain">View GitHub</a></div>
-<p class="hero-small">Free &amp; open source · macOS 14+ · Netflix in Chrome</p>
+<div class="hero-actions"><a class="button button-cream" href="#installation" data-install-link>Install on Mac</a><button class="button button-outline" id="open-preview" type="button" aria-haspopup="dialog" aria-controls="preview-dialog">Try the preview</button></div>
+<p class="install-hint">Terminal setup · Xcode required · Free &amp; open source</p>
+<p class="hero-small">macOS 14+ · Netflix in Chrome · <a href="https://github.com/Hydrazinev/goldfish-brain">GitHub source</a></p>
 </div>
 <div class="hero-demo" id="preview" tabindex="-1" aria-label="Interactive character-card preview">
 <div class="dossier" id="demo-card">
@@ -113,6 +114,11 @@
 </div></section>
 </div>
 </main>
+<dialog class="preview-dialog" id="preview-dialog" aria-labelledby="preview-title">
+<div class="preview-dialog-header"><h2 id="preview-title">Try the character card</h2><button type="button" data-preview-close>Close preview</button></div>
+<p class="preview-dialog-hint">Choose Identify, Ask or React below. This is an illustration, not a live screen capture.</p>
+<div id="preview-dialog-stage"></div>
+</dialog>
 <footer class="site-footer"><div class="wrap">
 <div class="footer-top"><a class="brand" href="#"><img src="logo.png" alt="" width="30" height="30"><span>Goldfish Brain.</span></a><p>Remember the people. Keep the mystery.</p><a class="text-link" href="https://github.com/Hydrazinev/goldfish-brain">Source on GitHub</a></div>
 <p class="footer-note">© 2026 Goldfish Brain · MIT licensed code · Independent; not affiliated with Netflix or any TV series.</p>

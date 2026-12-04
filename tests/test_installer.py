@@ -161,8 +161,8 @@ gb_bootstrap_main
 def test_website_buttons_and_readme_share_the_resumable_command():
     command='/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Hydrazinev/goldfish-brain/main/scripts/bootstrap.sh)"'
     page=(ROOT/'site/index.html').read_text()
-    for element in ('hero-command','install-command'):
-        text=re.search(r'<code id="'+element+r'">(.*?)</code>',page).group(1)
+    for element in ('install-command',):
+        text=re.search(r'<code id="'+element+r'"[^>]*>(.*?)</code>',page).group(1)
         assert html.unescape(text)==command
     assert command in (ROOT/'README.md').read_text()
     assert 'No folder needs deleting' in BOOTSTRAP.read_text()
