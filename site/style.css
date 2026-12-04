@@ -131,3 +131,16 @@ h1 em{color:var(--olive)}
 @media(max-width:380px){.wrap{width:calc(100% - 32px)}.brand{font-size:.875rem}.brand img{width:26px;height:26px}.site-header{gap:10px}.header-cta{padding:9px;font-size:.75rem}.hero h1{font-size:72px}.dossier{width:calc(100% - 8px)}.demo-button{padding-inline:8px;gap:5px;font-size:.8125rem}.demo-button kbd{font-size:.6875rem}.section-heading h2{font-size:41px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
 @media(max-width:380px){.preview-dialog{padding:16px 10px}.preview-dialog-header{gap:8px}.preview-dialog-header h2{font-size:1.375rem}.preview-dialog-header button{font-size:.8125rem;padding-inline:8px}#preview-dialog-stage{padding-inline:3px}.preview-dialog .paper-header{font-size:.6875rem;letter-spacing:0}.preview-dialog .dossier{padding-inline:16px}.preview-dialog .demo-button{gap:4px;padding-inline:7px}}
+
+/* demo card: the real card has more than one note, a match bar and a back side */
+.file-note-plain{border-top:0;margin-top:0}
+.match-row{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:.75rem}
+.match-row strong{font-family:var(--mono);font-size:.8rem}
+.match-bar{flex:1;height:7px;border-radius:99px;background:#d8d2bd;overflow:hidden}
+.match-bar i{display:block;height:100%;background:#7f8a58;border-radius:99px}
+.back-title{margin-top:14px;display:block}.back-title:first-child{margin-top:4px}
+.back-text{font-family:var(--mono);font-size:12px;line-height:1.7;margin-top:5px}
+.back-list{margin:6px 0 0;padding-left:18px;font-family:var(--mono);font-size:12px;line-height:1.7}
+.flip-btn{display:block;margin:12px auto 0;border:1px solid #b6ad93;background:none;color:#4d5547;border-radius:3px;padding:6px 12px;font-size:12px}
+.flip-btn:hover{background:#0000000d}
+.back-title{font-size:10px!important;letter-spacing:1px}

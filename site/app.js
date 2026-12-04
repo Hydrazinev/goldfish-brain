@@ -82,3 +82,22 @@ copyButton.addEventListener("click", async () => {
   } finally { copyButton.disabled = false; }
   resetCopy = setTimeout(() => { copyStatus.textContent = ""; }, 6000);
 });
+
+// The demo card has a front and a back, like the real one.
+(() => {
+  const flip = document.getElementById("flip-card"), front = document.getElementById("identify-demo"), back = document.getElementById("identify-back");
+  if (!flip || !front || !back) return;
+  const set = showBack => {
+    front.hidden = showBack; back.hidden = !showBack;
+    flip.setAttribute("aria-pressed", String(showBack));
+    flip.textContent = showBack ? "Turn the card back ↺" : "Turn the card over ↻";
+    document.getElementById("card-label").textContent = showBack ? "Context" : "Character file";
+  };
+  flip.addEventListener("click", () => set(front.hidden ? false : true));
+  // switching to Ask/React, or back to Identify, always starts on the front
+  document.querySelectorAll("[data-demo]").forEach(b => b.addEventListener("click", () => {
+    const identify = b.dataset.demo === "identify";
+    flip.hidden = !identify;
+    if (identify) queueMicrotask(() => set(false)); else back.hidden = true;
+  }));
+})();
