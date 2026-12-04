@@ -13,6 +13,8 @@ import recall
 
 
 PAGES = {
+    'altered-carbon': ['Altered Carbon (TV series)'],
+    'better-call-saul': ['Better Call Saul season %d' % n for n in range(1, 7)],
     'breaking-bad': ['Breaking Bad season 1','Breaking Bad season 2'],
     'dark': ['Dark (TV series)'],
     'dhindora': ['Dhindora'],
